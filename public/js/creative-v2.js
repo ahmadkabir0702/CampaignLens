@@ -56,7 +56,7 @@
       const o = d[p.key];
       const v = o ? p.views(o) : null;
       const url = safeUrl(d[p.link]);
-      const inner = `<span class="cv-ab cv-ab-${p.code}" aria-hidden="true">${p.ab}</span><span>${p.name}</span>
+      const inner = `<span class="cv-pi" aria-hidden="true">${platformIcon(p.code, 24)}</span><span>${p.name}</span>
         <span class="cv-live-n">${v ? `${fmtV(v)} views` : ''}</span>${url ? ICON.out : ''}`;
       return url
         ? `<a class="cv-live-row" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
@@ -152,12 +152,24 @@
       ${ov ? `<p class="cv-todo-why">${fmtV(ov)} organic views so far.</p>` : ''}
     </article>`;
   }
+  function inShortHTML(d) {
+    const src = recSource(d);
+    const r = src && src.item.rec;
+    if (!r || !r.verdict) return '';
+    return `<section class="cv-short" aria-label="In short"><div class="cv-short-k">In short</div><p>${esc(r.verdict)}</p></section>`;
+  }
+
+  // What changes with where the creative stands.
+  const runningGood = (d) => d.boostState === 'running' && d.cqr === 'Good';
+  const ended = (d) => d.boostState === 'ended';
+
   function todoHTML(d) {
     const src = recSource(d);
-    if (!src) return readyHTML(d);
+    if (!src) return '';
     const it = src.item, r = it.rec;
     const pr = r && REC_PRIORITY[r.priority];
-    const title = !r || r.actionType === 'edit' || d.cqr === 'Poor' ? 'What to change in the next cut' : 'What to do next';
+    const title = ended(d) ? 'What it taught for the next brief'
+      : !r || r.actionType === 'edit' || d.cqr === 'Poor' ? 'What to change in the next cut' : 'What to do next';
     const done = it.actionStatus && it.actionStatus.toLowerCase() === 'actioned'
       ? `<div class="cv-todo-done">Actioned by ${esc(it.actionBy || 'someone')}${it.actionDate ? ` on ${esc(it.actionDate)}` : ''}${it.agency ? `, with ${esc(it.agency)}` : ''}.</div>` : '';
     if (!r) {
@@ -175,11 +187,19 @@
         ${r.confidence === 'low' ? '<span class="cv-pri cv-pri-low">Low confidence</span>' : ''}
         <span class="cv-todo-src">From the ${esc(src.label)} results</span></div>
       ${lead ? `<p class="cv-todo-lead">${esc(lead)}</p>` : ''}
-      ${r.verdict && r.action ? `<p class="cv-todo-why">${esc(r.verdict)}</p>` : ''}
       <div class="cv-todo-cols">${side('cv-keep', ICON.keep, 'Keep', r.working)}${side('cv-change', ICON.change, 'Change', r.notWorking)}</div>
-      ${ev}${done}
+      <div class="cv-todo-foot">${ev}${(r.working || r.notWorking || lead.length > 220)
+        ? '<button type="button" class="cv-more" aria-expanded="false" onclick="cvToggleNotes(this)">Read the full notes</button>' : ''}</div>
+      ${done}
     </article>`;
   }
+
+  window.cvToggleNotes = function (btn) {
+    const card = btn.closest('.cv-todo');
+    const open = card.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? 'Show less' : 'Read the full notes';
+  };
 
   // ── 4. Hook and hold against the brand's running videos ─────────────
   function stripHTML(o) {
@@ -277,7 +297,7 @@
       const pending = v ? '–' : '<span class="cv-wait">…</span>';
       const views = p.views(o);
       return `<div role="row" class="cv-tr">
-        <span role="rowheader" class="cv-plat">${p.name}</span>
+        <span role="rowheader" class="cv-plat"><span class="cv-pi" aria-hidden="true">${platformIcon(p.code, 20)}</span>${p.name}</span>
         <span role="cell" class="cv-num">${views != null ? fmtV(views) : '–'}</span>
         <span role="cell" class="cv-num">${o.avgWatchTime ? `${Number(o.avgWatchTime).toFixed(0)}s` : '–'}</span>
         <span role="cell">${best ? `${esc(best.label)}, ${ordinal(best.percentile)}` : pending}</span>
@@ -333,8 +353,14 @@
     return `<div class="cv-ret"><div class="cv-ret-h">Who is still watching, from start to end</div>${legend}
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Retention through the video">${grid}${xl}${lines}</svg></div>`;
   }
-  function foldsHTML(d) {
+  function holdingUpHTML(d, open) {
+    return `<details class="org-details cv-fold${open ? ' cv-fold-lead' : ''}"${open ? ' open' : ''} ontoggle="loadFatigue(this, ${jsq(d.id)})">
+        <summary class="org-summary">How it is holding up <span class="org-hint">Paid rating week by week</span></summary>
+        <div class="org-content"><div class="organic-empty">Loading…</div></div></details>`;
+  }
+  function foldsHTML(d, extra) {
     const parts = [];
+    if (extra) parts.push(extra);
     if (typeof PreTest !== 'undefined') {
       parts.push(PreTest.detailSection(d));
       if (PreTest.lensSection) parts.push(PreTest.lensSection(d));
@@ -346,9 +372,7 @@
         ? getMetricsHTML(d._meta, 'Meta', d.isStatic) + getMetricsHTML(d._tt, 'TikTok', d.isStatic)
         : getMetricsHTML(d, d.platform === 'tiktok' ? 'TikTok' : 'Meta', d.isStatic);
       parts.push(fold('Paid numbers', 'Spend, reach, hook and hold, by platform', stats + (d.isStatic ? '' : retentionSVG(d))));
-      parts.push(`<details class="org-details cv-fold" ontoggle="loadFatigue(this, ${jsq(d.id)})">
-        <summary class="org-summary">How it is holding up <span class="org-hint">Paid rating week by week</span></summary>
-        <div class="org-content"><div class="organic-empty">Loading…</div></div></details>`);
+      if (!runningGood(d)) parts.push(holdingUpHTML(d, false));
     }
     if (PLAT.some(p => d[p.key])) {
       parts.push(`<details class="org-details cv-fold" ontoggle="loadOrganicValidation(this, ${jsq(d.id)})">
@@ -378,12 +402,15 @@
           <section class="cv-main">
             ${headHTML(d)}
             ${verdictsHTML(d)}
-            ${todoHTML(d)}
-            ${FEATURES.repurpose && typeof Repurpose !== 'undefined' ? Repurpose.panelBlock(d) : ''}
+            ${readyHTML(d)}
+            ${inShortHTML(d)}
+            ${runningGood(d) ? `<section class="cv-folds">${holdingUpHTML(d, true)}</section>` : ''}
             ${d.isStatic || !(d.isBoosted || d.boostState !== 'never') || !(Number(d.hookRate) > 0) ? '' : '<section class="cv-sec" id="cv-why" hidden></section>'}
             ${organicShell(d)}
+            ${runningGood(d) ? '' : (recSource(d) ? todoHTML(d) : '')}
+            ${FEATURES.repurpose && typeof Repurpose !== 'undefined' ? Repurpose.panelBlock(d) : ''}
             ${buildLineageHTML(d)}
-            ${foldsHTML(d)}
+            ${foldsHTML(d, runningGood(d) && recSource(d) ? `<details class="org-details cv-fold"><summary class="org-summary">What to do next <span class="org-hint">From the latest paid results</span></summary><div class="org-content">${todoHTML(d)}</div></details>` : '')}
           </section>
         </div>
       </div>`;
@@ -397,5 +424,8 @@
     if (typeof radarChart !== 'undefined' && radarChart) { radarChart.destroy(); radarChart = null; }
     fillWhy(d);
     fillOrganic(d);
+    // An open section's ontoggle does not fire on first draw.
+    const lead = panel.querySelector('.cv-fold-lead[open]');
+    if (lead) loadFatigue(lead, d.id);
   };
 })();

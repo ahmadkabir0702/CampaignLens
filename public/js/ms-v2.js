@@ -180,7 +180,7 @@
         <span role="columnheader">Share of organic views</span><span role="columnheader" class="n">Interactions</span><span role="columnheader" class="n">Avg watch</span>
         <span role="columnheader" class="n">Good</span><span role="columnheader" class="n">Average</span><span role="columnheader" class="n">Poor</span><span role="columnheader" class="n">Not rated</span></div>
       ${byViews.map(r => `<div role="row" class="ms2-tr">
-        <span role="rowheader" class="ms-plat">${r.p.label}</span>
+        <span role="rowheader" class="ms-plat ms2-pn">${typeof platformIcon === 'function' ? platformIcon(r.p.code, 20) : ''}${r.p.label}</span>
         <span role="cell" class="n">${r.posts}</span>
         <span role="cell" class="ms2-sharecell"><b>${msPct(r.views, total)}%</b><span>${fmtV(r.views)} views</span></span>
         <span role="cell" class="n">${fmtV(r.inter)}</span>
