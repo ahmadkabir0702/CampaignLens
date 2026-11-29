@@ -276,7 +276,7 @@ body.al-open { padding-right: var(--al-width); }
   padding: 9px 11px; resize: none; min-height: 38px; max-height: 120px;
 }
 .al-input:focus { border-color: var(--navy); outline: none; }
-.al-input::placeholder { color: var(--ink-300); }
+.al-input::placeholder { color: var(--ink-400); }
 
 /* ---- v3 additions ---- */
 
@@ -293,7 +293,7 @@ body.al-open { padding-right: var(--al-width); }
 .al-stale[hidden] { display: none; }
 
 /* Short id under the display name in the expanded card */
-.al-expand-id { font-size:12px; color: var(--ink-300); margin-top: 1px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.al-expand-id { font-size:12px; color: var(--ink-400); margin-top: 1px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 /* Strong / Weak colouring on hook and hold values */
 .al-expand-cell-value.is-strong { color: var(--pos); }

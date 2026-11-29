@@ -434,7 +434,7 @@
       ? `Built for ${d.lensIntent.toLowerCase()}${d.lensFit != null ? ` · fit ${d.lensFit}` : ''}${d.lensSound != null ? ` · sound ${d.lensSound}` : ''}`
       : `Sound ${d.lensSound}`;
     return `<details class="org-details bs-detail lens-detail" style="margin-top:12px;" ontoggle="PreTest.loadLens(this, ${jsq(d.id)})">
-      <summary class="org-summary">Funnel fit and sound <span style="color:var(--c-muted);font-size:10px;">${esc(head)} ▼</span></summary>
+      <summary class="org-summary">Funnel fit and sound <span class="org-hint">${esc(head)}</span></summary>
       <div class="org-content">${lineSkeleton(3)}</div>
     </details>`;
   }
@@ -1257,7 +1257,7 @@
       : d.bsStatus === 'succeeded' && d.bsScore != null ? `${Math.round(d.bsScore)} of 100`
       : RUNNING.has(d.bsStatus) ? 'Scoring now' : STATUS[d.bsStatus] || '';
     return `<details class="org-details bs-detail" style="margin-top:12px;" ontoggle="PreTest.loadCreative(this, ${jsq(d.id)})">
-      <summary class="org-summary">Pre-test <span style="color:var(--c-muted);font-size:10px;">${esc(head)} ▼</span></summary>
+      <summary class="org-summary">Pre-test <span class="org-hint">${esc(head)}</span></summary>
       <div class="org-content">${lineSkeleton(3)}</div>
     </details>`;
   }

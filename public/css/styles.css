@@ -19,7 +19,9 @@
   --ring:rgba(15,110,140,.16);
 
   --ink-900:#111318; --ink-700:#2E323A; --ink-600:#4B505B;
-  --ink-500:#646A76; --ink-400:#8A909B; --ink-300:#B4B9C2;
+  --ink-500:#5E6470; --ink-400:#6B717C; --ink-300:#B4B9C2;
+  /* ink-400 is the lightest grey for text: 4.9:1 on white, 4.5:1 on the
+     canvas. ink-300 is for lines, dots and disabled states, never text. */
 
   --line:#E4E6EA; --line-soft:#EEF0F2;
   --white:#FFFFFF; --canvas:#F3F4F6; --canvas-2:#F7F8F9;
@@ -27,8 +29,9 @@
 
   /* Ratings. Kept clear of the primary so a selected state never reads
      as a grade. */
-  --pos:#1F8A5B; --pos-bg:#E7F4EE;
-  --neg:#C2414B; --neg-bg:#FBECEE;
+  /* Text in these colours reads at 4.5:1 or more on white and on its own tint. */
+  --pos:#187650; --pos-bg:#E7F4EE;
+  --neg:#B23A44; --neg-bg:#FBECEE;
   --warn:#8A5E0F; --warn-bg:#FBF3E2;
   --plum:#4B4A8F; --plum-bg:#EEEEF7;
 
@@ -131,8 +134,8 @@ summary:focus-visible,.nav-item:focus-visible,.card:focus-visible,
   font:400 13px var(--font);color:var(--ink-500)}
 .masthead-signout:hover{color:var(--ink-900)}
 
-.main{flex:1;min-height:0;overflow-y:auto;background:var(--white);border:1px solid var(--line);border-radius:10px}
-.content{padding:28px 32px 36px;max-width:1560px;margin:0 auto}
+.main{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;background:var(--white);border:1px solid var(--line);border-radius:10px}
+.content{padding:28px 32px 104px;max-width:1560px;margin:0 auto}
 
 /* Section switches crossfade with a small lift. */
 ::view-transition-old(root){animation:vt-out var(--t-base) var(--ease-out) both}
@@ -173,7 +176,7 @@ select,.kfi-select{
 }
 select:hover,.search-input:hover{border-color:#C2C2D2}
 select:focus,.search-input:focus,.modal-input:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px var(--ring)}
-::placeholder{color:var(--ink-300)}
+::placeholder{color:var(--ink-400)}
 
 .search-input{
   min-width:230px;padding-left:34px;
@@ -322,6 +325,8 @@ select:focus,.search-input:focus,.modal-input:focus{outline:none;border-color:va
   text-transform:none;letter-spacing:0;margin-bottom:7px;
 }
 .kpi-val,.stat-value{font:400 32px/37px var(--font);letter-spacing:-.025em;color:var(--ink-900)}
+/* A pair like 849K / 5.5M stays on one line; the size gives way first. */
+.kpi-row .kpi-val{white-space:nowrap;font-size:clamp(22px,2.2vw,32px)}
 .kpi-sub,.stat-sub{font:400 12.5px/18px var(--font);color:var(--ink-400);margin-top:5px}
 .kpi-row{gap:16px}
 
@@ -432,6 +437,7 @@ select:focus,.search-input:focus,.modal-input:focus{outline:none;border-color:va
 .card-ratings .card-cqr{padding-top:0;border-top:0;gap:6px;min-width:0}
 .card-ratings .card-cqr-main{min-width:0}
 .card-ratings .card-cqr-plat,.card-ratings .card-cqr-state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.card-ratings .card-cqr-plat{flex:none;overflow:visible}
 .card-ratings .card-cqr-state{font-size:12px}
 .card-type-line{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;
   font:400 12px/18px var(--font);color:var(--ink-500);margin-bottom:2px}
@@ -475,7 +481,7 @@ select:focus,.search-input:focus,.modal-input:focus{outline:none;border-color:va
    card keeps the same shape and a missing still is visible as a gap in
    the pipeline rather than as a different-looking card. */
 .card-thumb-mark{
-  font:500 12px/1 var(--font);color:var(--ink-300);letter-spacing:.08em;
+  font:500 12px/1 var(--font);color:var(--ink-400);letter-spacing:.08em;
 }
 .card-thumb-none{box-shadow:inset 0 0 0 1px var(--line-soft)}
 .card-thumb img{
@@ -1407,8 +1413,8 @@ select:focus,.search-input:focus,.modal-input:focus{outline:none;border-color:va
   font:500 14px var(--font);color:var(--ink-600);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .cr-view:hover{color:var(--ink-900)}
 .cr-view{position:relative;z-index:1;transition:color var(--t-base) var(--ease-out)}
-.cr-view.on{color:var(--white)}
-.cr-view-pill{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:var(--r-pill);background:var(--primary);
+.cr-view.on{color:var(--ink-900);font-weight:500}
+.cr-view-pill{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:var(--r-pill);background:var(--sel);box-shadow:inset 0 0 0 1px var(--sel-line);
   transition:left var(--t-base) var(--ease-move),width var(--t-base) var(--ease-move)}
 .cr-view-n{font:400 12px var(--font);opacity:.75}
 .cr-roster-h{margin:28px 0 12px}
@@ -1577,12 +1583,12 @@ select:focus,.search-input:focus,.modal-input:focus{outline:none;border-color:va
 
 .so-seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-btn);overflow:hidden}
 .so-seg-btn{
-  font:500 12.5px var(--font);border:none;border-left:1px solid var(--line);
-  background:var(--white);color:var(--ink-500);padding:7px 13px;cursor:pointer;
+  font:400 13px var(--font);border:none;border-left:1px solid var(--line);
+  background:var(--white);color:var(--ink-600);padding:7px 13px;cursor:pointer;
 }
 .so-seg-btn:first-child{border-left:none}
 .so-seg-btn:hover{background:var(--canvas-2)}
-.so-seg-btn.active{background:var(--navy);color:#fff}
+.so-seg-btn.active{background:var(--sel);color:var(--ink-900)}
 
 .so-chips{display:flex;flex-wrap:wrap;gap:7px}
 .so-chip{
@@ -2148,3 +2154,20 @@ select:focus,.search-input:focus,.modal-input:focus{outline:none;border-color:va
 .net-btn:hover{background:var(--sel)}
 .net-link{border:0;background:none;color:var(--ink-500);font:500 12.5px/1 var(--font);cursor:pointer;white-space:nowrap}
 @media (max-width:640px){.net-banner{flex-wrap:wrap}}
+
+/* ---------- Review fixes (one system) ----------------------------------- */
+/* Collapsible sections: one hint style and a chevron that turns. */
+.org-hint{display:inline-flex;align-items:center;gap:8px;margin-left:auto;padding-left:16px;
+  font:400 12.5px/18px var(--font);color:var(--ink-500);text-align:right}
+.org-hint::after{content:'';flex:none;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);transition:transform var(--t-base) var(--ease-out)}
+details[open] > summary .org-hint::after{transform:translateY(1px) rotate(-135deg)}
+.org-summary:hover .org-hint{color:var(--ink-900)}
+@media (prefers-reduced-motion:reduce){.org-hint::after{transition:none}}
+/* Paid results in the creative panel. */
+.dm-head{font:500 15px/22px var(--font);color:var(--ink-900);margin:4px 0 10px}
+.dm-sub{font:400 12px/16px var(--font);color:var(--ink-500);margin-top:4px}
+/* Media Summary: the rating bar stands apart from the last number. */
+.ms-table th.ms-mixcell,.ms-table td.ms-mixcell{padding-left:28px}
+/* Controls made of divs: a visible focus ring for keyboard users (a11y.js). */
+.kpi-click:focus-visible,.card:focus-visible,[data-kb]:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring)}

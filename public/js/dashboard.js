@@ -941,7 +941,7 @@ function fetchNextPage() {
   return pending;
 }
 
-function hookColor(v) { return v>=40?'#1F8A5B':v>=20?'#8A5E0F':'#C2414B'; }
+function hookColor(v) { return v>=40?'var(--pos)':v>=20?'var(--warn)':'var(--neg)'; }
 function cqrClass(c)  { return {Good:'good-bg',Average:'avg-bg',Poor:'poor-bg',Invalid:'inv-bg'}[c]||'inv-bg'; }
 
 /**
@@ -1182,9 +1182,9 @@ function renderKPIs(sum) {
     </div>`;
 
   row.innerHTML =
-    tile('Total Assets', totalAssets,
+    tile('Creatives', totalAssets,
          `${running} running · ${ended} boost ended · ${never} never boosted`) +
-    tile('BS vs OS Split',
+    tile('Brand Say vs Others Say',
          `${Math.round(bsCount / (totalAssets || 1) * 100)}% / ${Math.round(osCount / (totalAssets || 1) * 100)}%`,
          `${bsCount} Brand Say · ${osCount} Others Say`) +
     tile('Organic vs Paid views', `${fmtN(orgViews)} / ${fmtN(paidViews)}`,
@@ -1505,7 +1505,10 @@ function detailSummaryHTML(d) {
           d.lensFit >= 70 ? 'dsum-fit-green' : d.lensFit >= 50 ? 'dsum-fit-amber' : 'dsum-fit-red',
           has(d.bsScore) ? `Pre-test Score ${Math.round(d.bsScore)}, weighted` : 'of 100');
       }
-      if (has(d.bsScore)) return cell('Pre-test Score', Math.round(d.bsScore), '', d.bsRating || 'of 100');
+      // The scoring service's own rating words (positive, medium, negative)
+      // are not the app's; say it the way the pre-test report does.
+      const RATED = { positive: 'Strong, out of 100', medium: 'Mixed, out of 100', negative: 'Weak, out of 100' };
+      if (has(d.bsScore)) return cell('Pre-test Score', Math.round(d.bsScore), '', RATED[String(d.bsRating || '').toLowerCase()] || 'out of 100');
       return cell('Pre-test', 'Not scored', 'dsum-quiet', d.lensIntent ? `Reads as ${d.lensIntent.toLowerCase()}` : '');
     })()}
     ${cell('Paid status', status, statusCls, statusSub)}
@@ -1998,6 +2001,12 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); panelStep(1); }
   if (e.key === 'ArrowLeft') { e.preventDefault(); panelStep(-1); }
+  // Escape closes it, like any dialog, unless a dialog opened from it is on top.
+  if (e.key === 'Escape') {
+    const onTop = [...document.querySelectorAll('.modal-overlay')]
+      .some(m => m.id !== 'creativeModalOverlay' && getComputedStyle(m).display !== 'none');
+    if (!onTop) { e.preventDefault(); closeCreativeModal(); }
+  }
 });
 
 let panelFor = null;
@@ -2149,7 +2158,7 @@ function getMetricsHTML(item, titleLabel, isStatic) {
     const cpm = item.impressions > 0 ? item.spend / item.impressions * 1000 : null;
     return `
     <div style="margin-bottom:12px;">
-      <div style="font-size:11px;font-weight:700;color:var(--c-muted);margin-bottom:6px;text-transform:uppercase;">${titleLabel} Paid Stats</div>
+      <div class="dm-head">${titleLabel} paid results</div>
       <div class="detail-metrics" style="margin-bottom:6px;">
         <div class="dm"><div class="dm-label">Spend</div><div class="dm-val">${fmt(item.spend)}</div></div>
         <div class="dm"><div class="dm-label">Reach</div><div class="dm-val">${fmtN(item.reach)}</div><div style="font-size:10px;color:var(--c-muted);margin-top:2px;">Impr: ${fmtN(item.impressions)}</div></div>
@@ -2160,15 +2169,15 @@ function getMetricsHTML(item, titleLabel, isStatic) {
   }
   const cqrColorClass = item.cqr === 'Good' ? 'cqr-good' : (item.cqr === 'Average' ? 'cqr-avg' : (item.cqr === 'Poor' ? 'cqr-poor' : 'dsum-quiet'));
   const hlValFormatted = item.holdRate >= 1000 ? (item.holdRate/1000).toFixed(1)+'K' : (item.holdRate||0).toFixed(1);
-  const durLabel = item.duration ? `<div style="font-size:10px;color:var(--c-muted);margin-top:3px;">Duration: ${fmtDur(item.duration)}</div>` : '';
+  const durLabel = item.duration ? `<div class="dm-sub">${fmtDur(item.duration)} video</div>` : '';
   return `
     <div style="margin-bottom:12px;">
-      <div style="font-size:11px;font-weight:700;color:var(--c-muted);margin-bottom:6px;text-transform:uppercase;">${titleLabel} Paid Stats</div>
+      <div class="dm-head">${titleLabel} paid results</div>
       <div class="detail-metrics" style="margin-bottom:6px;">
         <div class="dm"><div class="dm-label">CQR</div><div class="dm-val big-cqr ${cqrColorClass}" title="${escapeHtml(STATE_WHY[item.cqr] || '')}">${isGrade(item.cqr) ? item.cqr : (item.cqr ? escapeHtml(stateShort(item.cqr)) : '—')}</div>${durLabel}</div>
-        <div class="dm"><div class="dm-label">Spend &amp; Reach</div><div class="dm-val">${fmt(item.spend)}</div><div style="font-size:10px;color:var(--c-muted);margin-top:2px;">Reach: ${fmtN(item.reach)} | Impr: ${fmtN(item.impressions)}</div></div>
-        <div class="dm"><div class="dm-label">Hook Rate</div><div class="dm-val" style="color:${hookColor(item.hookRate)}">${(item.hookRate||0).toFixed(1)}%</div><div><span class="kpi-pill ${cqrClass(item.hookQual)}">${item.hookQual||'—'}</span></div></div>
-        <div class="dm"><div class="dm-label">Hold Rate</div><div class="dm-val" style="color:var(--ink-900)">${hlValFormatted}</div><div><span class="kpi-pill ${cqrClass(item.holdQual)}">${item.holdQual||'—'}</span></div></div>
+        <div class="dm"><div class="dm-label">Spend and reach</div><div class="dm-val">${fmt(item.spend)}</div><div class="dm-sub">Reach ${fmtN(item.reach)} · ${fmtN(item.impressions)} impressions</div></div>
+        <div class="dm"><div class="dm-label">Hook rate</div><div class="dm-val" style="color:${hookColor(item.hookRate)}">${(item.hookRate||0).toFixed(1)}%</div><div><span class="kpi-pill ${cqrClass(item.hookQual)}">${item.hookQual||'—'}</span></div></div>
+        <div class="dm"><div class="dm-label">Hold rate</div><div class="dm-val" style="color:var(--ink-900)">${hlValFormatted}</div><div><span class="kpi-pill ${cqrClass(item.holdQual)}">${item.holdQual||'—'}</span></div></div>
       </div>
     </div>`;
 }
@@ -2245,9 +2254,9 @@ function getRecHTML(item, titleLabel) {
     const body = r ? recStructuredHTML(r)
                    : `<div class="sheet-rec-text">${escapeHtml(item.recommendation)}</div>`;
     const chips = r ? recChipsHTML(r) : '';
-    return `<div class="sheet-rec"><div class="sheet-rec-content"><div class="sheet-rec-head"><div class="sheet-rec-label">${titleLabel} Live Recommendation</div>${chips}</div>${body}${actionBadge}</div></div>`;
+    return `<div class="sheet-rec"><div class="sheet-rec-content"><div class="sheet-rec-head"><div class="sheet-rec-label">${titleLabel} live recommendation</div>${chips}</div>${body}${actionBadge}</div></div>`;
   } else {
-    return `<div class="sheet-rec" style="opacity:0.6;border-color:var(--c-border);background:var(--c-surface);"><div class="sheet-rec-content"><div class="sheet-rec-label" style="color:var(--c-muted);">${titleLabel} Live Recommendation</div><div class="sheet-rec-text" style="color:var(--c-muted);">No recommendation provided.</div></div></div>`;
+    return `<div class="sheet-rec" style="opacity:0.6;border-color:var(--c-border);background:var(--c-surface);"><div class="sheet-rec-content"><div class="sheet-rec-label" style="color:var(--c-muted);">${titleLabel} live recommendation</div><div class="sheet-rec-text" style="color:var(--c-muted);">No recommendation provided.</div></div></div>`;
   }
 }
 
@@ -2675,7 +2684,7 @@ function buildSlidesBriefHTML(d) {
     </div>`).join('');
   return `
     <details class="org-details" style="margin-top:12px;">
-      <summary class="org-summary">Creative Brief <span style="color:var(--c-muted);font-size:10px;">Click to expand ▼</span></summary>
+      <summary class="org-summary">Creative brief <span class="org-hint"></span></summary>
       <div class="org-content">
         ${metaBits ? `<div class="brief-tags">${metaBits}</div>` : ''}
         ${d.formatNote ? `<div class="brief-note">${esc(d.formatNote)}</div>` : ''}
@@ -2739,7 +2748,7 @@ function buildCreativeBriefHTML(d) {
 
   return `
     <details class="org-details" style="margin-top:12px;">
-      <summary class="org-summary">Creative Brief <span style="color:var(--c-muted);font-size:10px;">Click to expand ▼</span></summary>
+      <summary class="org-summary">Creative brief <span class="org-hint"></span></summary>
       <div class="org-content">
         ${metaBits ? `<div class="brief-tags">${metaBits}</div>` : ''}
         ${d.formatNote ? `<div class="brief-note">${esc(d.formatNote)}</div>` : ''}
@@ -2907,7 +2916,7 @@ function renderDetail(d) {
       ${buildLineageHTML(d)}
 
       <details class="org-details" style="margin-top:12px;" open ontoggle="loadOrganicValidation(this, ${jsq(d.id)})">
-        <summary class="org-summary">Organic Performance <span style="color:var(--c-muted);font-size:10px;">Numbers, why this rating, and whether to boost ▼</span></summary>
+        <summary class="org-summary">Organic performance <span class="org-hint">Numbers, why this rating, and whether to boost</span></summary>
         <div class="org-content"
              data-fallback="${encodeURIComponent(buildOrganicHTML(d))}"><div class="organic-empty">Loading…</div></div>
       </details>
@@ -2920,7 +2929,7 @@ function renderDetail(d) {
       ${buildCreativeBriefHTML(d)}
 
       <details class="org-details" style="margin-top:12px;" ontoggle="loadFatigue(this, ${jsq(d.id)})">
-        <summary class="org-summary">How it is holding up <span style="color:var(--c-muted);font-size:10px;">CQR over time, not lifetime ▼</span></summary>
+        <summary class="org-summary">How it is holding up <span class="org-hint">CQR over time, not lifetime</span></summary>
         <div class="org-content"><div class="organic-empty">Loading…</div></div>
       </details>
 

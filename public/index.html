@@ -407,7 +407,7 @@
 
           <div class="cf-group" id="creative-filters">
           <input type="text" id="search-filter" class="search-input"
-                 placeholder="Search ID, name, creator, campaign or paste a post link" oninput="onSearchInput()" onkeydown="if (event.key === 'Enter') onSearchInput(event)">
+                 placeholder="Search or paste a post link" title="Search by ID, name, creator or campaign, or paste a post link" oninput="onSearchInput()" onkeydown="if (event.key === 'Enter') onSearchInput(event)">
 
           <div class="platform-toggle">
             <div class="pt active" id="pt-both" data-press onclick="setPlatform('both',this)">All</div>
@@ -518,11 +518,11 @@
                    grid opened sorted by a column of zeros. Date Posted is the
                    default instead: it is the one sort that means something on
                    every brand whether or not there has been spend. -->
-              <div class="sort-btn active" data-press id="sb-date" onclick="setSort('date',this)">Date Posted</div>
+              <div class="sort-btn active" data-press id="sb-date" onclick="setSort('date',this)">Date posted</div>
               <div class="sort-btn" data-press id="sb-cqr" onclick="setSort('cqr',this)">CQR</div>
               <div class="sort-btn" data-press id="sb-reach" onclick="setSort('reach',this)">Reach</div>
               <div class="sort-btn" data-press id="sb-spend" onclick="setSort('spend',this)">Spend</div>
-              <div class="sort-btn" data-press id="sb-added" onclick="setSort('added',this)">Recently Added</div>
+              <div class="sort-btn" data-press id="sb-added" onclick="setSort('added',this)">Recently added</div>
               <!-- Which way the chosen sort runs, said in its own terms. -->
               <button type="button" class="sort-dir" id="sort-dir-btn" data-press onclick="toggleSortDir()" title="Reverse the order">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg><span id="sort-dir-label">Newest first</span>
@@ -682,6 +682,7 @@ window.addEventListener('load', () => setTimeout(syncFilterPills, 400));
   <script src="/js/campaigns.js"></script>
   <script src="/js/dropdowns.js"></script>
   <script src="/js/activity.js"></script>
+  <script src="/js/a11y.js"></script>
   <script src="/js/pretest.js"></script>
   <script src="/js/sov.js"></script>
   <script src="/js/markers.js"></script>
