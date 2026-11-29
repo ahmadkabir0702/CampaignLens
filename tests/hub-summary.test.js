@@ -26,3 +26,20 @@ test('everything Poor this month: the top list is empty', () => {
   assert.strictEqual(s.monthRated, 2);
   assert.strictEqual(s.weak.length, 2);
 });
+
+test('decisions: ready to boost, running and Poor, wearing out', () => {
+  const now = new Date('2026-11-29T00:00:00Z');
+  const mk = (id, o) => ({ id, type: 'Brand Say', date: '2026-11-10', boostState: 'never', ...o });
+  const s = summarize([
+    mk('A', { needsBoostWarning: true, igOrganic: { cqr: 'Good', views: 100 } }),
+    mk('B', { needsBoostWarning: true, igOrganic: { cqr: 'Good', views: 900 } }),
+    mk('C', { boostState: 'running', cqr: 'Poor', reach: 50 }),
+    mk('D', { boostState: 'running', cqr: 'Average', fatiguing: true, reach: 25 }),
+    mk('E', { boostState: 'ended', cqr: 'Poor', fatiguing: true }),
+  ], now);
+  assert.deepEqual(s.decisions.ready, { n: 2, ids: ['B', 'A'] });
+  assert.deepEqual(s.decisions.recut, { n: 1, ids: ['C'] });
+  assert.deepEqual(s.decisions.wearing, { n: 1, ids: ['D'] });
+  assert.equal(s.paidReach, 75);
+  assert.ok(s.items.some(d => d.id === 'B') && s.items.some(d => d.id === 'D'));
+});

@@ -223,7 +223,7 @@
     var btn = el('button', 'dock-btn dock-ask');
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Ask Lens');
-    btn.innerHTML = lensMark(36) + '<span class="dock-tip" aria-hidden="true">Ask Lens</span>';
+    btn.innerHTML = lensMark(26) + '<span class="dock-ask-label">Ask Lens</span>';
     btn.addEventListener('click', function () { state.open ? close() : open(); });
     dock.appendChild(btn);
     return btn;

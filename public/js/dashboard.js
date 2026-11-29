@@ -365,7 +365,7 @@ function applyFeatures() {
   if (FEATURES.repurpose && typeof Repurpose !== 'undefined' && !applyFeatures.rpUp) { applyFeatures.rpUp = true; Repurpose.init(); }
   if (FEATURES.askLens && typeof AskLens !== 'undefined' && !applyFeatures.askLensUp) {
     applyFeatures.askLensUp = true;
-    AskLens.init({ mountHero: document.getElementById('page-creatives') });
+    AskLens.init({});
   }
 }
 
@@ -700,7 +700,7 @@ function populateFilters() {
 
 // Each page opens with its title and one line on what it shows.
 const PAGE_HEADS = {
-  creatives: { title: 'Creative Hub',   sub: 'Every creative for the brand, newest first, with its rating.' },
+  creatives: { title: 'Creative Hub',   sub: '' },
   kpi:       { title: 'Media Summary',  sub: 'What went out, how it did organically, and what the paid creative taught us.' },
   creators:  { title: 'Creators',       sub: 'Every creator and community page that has posted about the brand.' },
   pretests:  { title: 'Pre-tests',      sub: 'Score a video before it goes live.' },
@@ -1790,7 +1790,7 @@ function cardHTML(d) {
         ${cardMediaHTML(d)}
         <div class="card-ident">
           <div class="card-type-line">${typeText}${repTag}</div>
-          <div class="card-name" title="${escapeHtml(d.id)}">${escapeHtml(d.short || d.id)}</div>
+          <div class="card-name" title="${escapeHtml(d.id)}">${escapeHtml(typeof creativeName === 'function' ? creativeName(d) : (d.short || d.id))}</div>
           <div class="card-campaign">${escapeHtml(d.campaign)} · ${escapeHtml(d.month)}</div>
           ${creatorTag}
           <div class="card-tags">${durTag}${ctTag}${valTag}</div>
