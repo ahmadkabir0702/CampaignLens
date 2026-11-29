@@ -902,6 +902,39 @@ app.get('/api/brands', async (req, res) => {
   });
 
   // ---------------------------------------------------------------------
+  //  How a queued creative is getting on, for the Activity panel. Only the
+  //  person's own brands, and only the step and the outcome: never the
+  //  links, the worker's error text or anyone else's jobs.
+  // ---------------------------------------------------------------------
+  const ADD_STEPS = { resolving: 'Reading the post', downloading: 'Downloading the video', 'reading slides': 'Reading the slides',
+    analysing: 'Analysing the content', saving: 'Saving the creative', scoring: 'Sending it for its Pre-test Score' };
+  app.get('/api/add-creative/jobs/:id', async (req, res) => {
+    try {
+      const queue = app.get('mediaQueue');
+      if (!queue) return res.status(404).json({ error: 'No queue on this server.' });
+      const job = await queue.getJob(String(req.params.id));
+      if (!job || !job.data) return res.json({ state: 'gone' });
+      assertBrandAllowed(req.session, job.data.brand);
+      const state = await job.getState();
+      const prog = job.progress && typeof job.progress === 'object' ? job.progress : {};
+      const attempts = (job.opts && job.opts.attempts) || 1;
+      res.json({
+        state,                                    // waiting | active | delayed | completed | failed
+        step: state === 'completed' ? 'Added' : state === 'failed' ? 'Could not be added'
+          : state === 'delayed' ? 'Trying again shortly' : state === 'waiting' ? 'Waiting its turn'
+          : ADD_STEPS[prog.step] || 'Working on it',
+        pct: state === 'completed' ? 100 : Number(prog.pct) || (state === 'active' ? 5 : 0),
+        attempt: Math.min((job.attemptsMade || 0) + (state === 'active' ? 1 : 0), attempts), attempts,
+        // The id is only real once the row is written, so it is given only then.
+        creativeId: state === 'completed' ? job.data.creativeId : null,
+        brand: job.data.brand,
+      });
+    } catch (err) {
+      return sendError(res, 'add-creative job', err);
+    }
+  });
+
+  // ---------------------------------------------------------------------
   //  Add or fix a creative's links after it was added
   //
   //  A post often goes up on Instagram first and TikTok or Facebook a day

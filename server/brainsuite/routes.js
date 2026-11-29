@@ -158,6 +158,9 @@ module.exports = function mountBrainsuite(app) {
     } catch (err) { send(res, err, 'start pretest'); }
   });
 
+  // The current funnel version (scoreFunnel's `version`). A stored result
+  // from an older version is worked out again once, when the report opens.
+  const FUNNEL_VERSION = 3;
   app.get('/api/pretests/:id', async (req, res) => {
     try {
       const row = await loadPretest(req);
@@ -169,7 +172,7 @@ module.exports = function mountBrainsuite(app) {
       // moment ago and the funnel has not been re-worked with the scored
       // checks yet (or was worked out by an older version), do it now.
       if (result && lens && lens.status === 'succeeded' && lens.funnel
-          && (lens.funnel.basis !== 'full' || lens.funnel.version !== 2)) {
+          && (lens.funnel.basis !== 'full' || lens.funnel.version !== FUNNEL_VERSION)) {
         await require('../lens/service').refreshFunnel(ref);
         lens = await lensStore.get(ref).catch(() => lens);
       }

@@ -3710,9 +3710,12 @@ async function submitCreative(e) {
 
     const result = await readJson(res);
     if (result.success) {
-      // Queued work is confirmed, not watched. A progress bar here would be
-      // polling theatre — the analysis takes minutes and the result arrives
-      // by email, so say what happened and let the user get on with it.
+      // Queued: from here the worker's real progress shows in Activity, and
+      // the dialog can be minimised. Before this point it cannot.
+      const title = [campaign, type, [ig && 'Instagram', fb && 'Facebook', tt && 'TikTok'].filter(Boolean).join(' + ')].filter(Boolean).join(' · ');
+      if (result.queued !== false && result.jobId && window.Activity) {
+        window.Activity.trackCreative({ jobId: result.jobId, title: title || 'New creative', brand: BRAND_ID });
+      }
       showQueuedConfirmation(result);
     } else if (result.contentWarning) {
       progressContainer.style.display = 'none';
@@ -3760,19 +3763,19 @@ function showQueuedConfirmation(result) {
       <div class="ac-queued-title">${queued ? 'Queued for analysis' : 'Creative added'}</div>
       <p class="ac-queued-body">${
         queued
-          ? 'The video is being downloaded and analysed. Once it is processed the creative will appear in the Creative Hub, and the creative ID will be emailed to you for the ad name.'
+          ? 'The video is being downloaded and analysed. You can minimise this now and keep working: its progress shows in Activity at the bottom right, and the creative appears in the Creative Hub when it is done. The creative ID is also emailed to you for the ad name.'
           : (result.message || 'Added.')
       }</p>
-      ${queued ? '<p class="ac-queued-note">If anything goes wrong you will get an email explaining why, and nothing will be added.</p>' : ''}
+      ${queued ? '<p class="ac-queued-note">If anything goes wrong, Activity says so and you will get an email explaining why. Nothing is added.</p>' : ''}
       <div class="ac-queued-actions">
-        <button type="button" class="btn-outline" onclick="closeAddCreativeModal()">Done</button>
-        <button type="button" class="btn-outline primary" onclick="resetAddCreativeForm()">Add another</button>
+        <button type="button" class="btn-outline${queued ? ' primary' : ''}" onclick="closeAddCreativeModal()">${queued ? 'Minimise' : 'Done'}</button>
+        <button type="button" class="btn-outline" onclick="resetAddCreativeForm()">Add another</button>
       </div>
     </div>`;
   box.style.display = 'block';
   form.style.display = 'none';
   document.getElementById('addCreativeModal').style.pointerEvents = 'auto';
-  toast(queued ? 'Added to the queue. Analysis has started.' : 'Creative added.');
+  toast(queued ? 'Queued. Follow it in Activity.' : 'Creative added.');
 }
 
 function resetAddCreativeForm() {

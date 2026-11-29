@@ -553,12 +553,14 @@
     return [...new Set(pts.map(Math.round))].sort((a, b) => a - b);
   }
 
-  async function savePdf(box, fileName) {
+  async function savePdf(box, fileName, onStep = () => {}) {
+    onStep('Loading the PDF tools', 5);
     for (const src of PDF_LIBS) await loadScript(src);
     const { jsPDF } = window.jspdf;
     box.classList.add('pt-pdf');
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      onStep('Loading the heatmaps', 12);
       await imagesReady(box, 15000);
       box.querySelectorAll('.bs-media').forEach(sec => { if (!sec.querySelector('img')) sec.remove(); });
       inlineSvgStyles(box);
@@ -569,7 +571,10 @@
       const report = box.querySelector('.bs-report');
       const blocks = [box.querySelector('.pt-head'), ...(report ? report.children : []), box.querySelector('.pt-foot')]
         .filter(el => el && el.offsetHeight > 0);
+      let done = 0;
       for (const el of blocks) {
+        onStep(`Drawing section ${done + 1} of ${blocks.length}`, 15 + Math.round((done / blocks.length) * 80));
+        done++;
         const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
         const pxPerMm = canvas.width / CW;
         const hMm = canvas.height / pxPerMm;
@@ -603,6 +608,7 @@
           if (from < canvas.height - 1) { pdf.addPage(); y = M; }
         }
       }
+      onStep('Saving the file', 97);
       const n = pdf.getNumberOfPages();
       for (let i = 1; i <= n; i++) {
         pdf.setPage(i);
@@ -638,28 +644,39 @@
     const host = btn.closest('[data-pdf-root]') || btn.closest('.org-content, .bs-detail') || document;
     const report = host && host.querySelector('.bs-report');
     if (!report) return;
+    let meta = {};
+    try { meta = JSON.parse((host.dataset && host.dataset.pdfMeta) || '{}'); } catch (e) { /* plain header */ }
+    const fileName = meta.fileName || 'Pre-test report';
+    // Progress shows in Activity, so the report can be closed while it works.
+    const A = window.Activity;
+    const job = A ? A.start({ kind: 'pdf', title: meta.title || 'Pre-test report', step: 'Getting the report ready', pct: 2 }) : null;
+    const step = (s, pct) => { if (job) A.update(job, { step: s, pct }); };
     btn.disabled = true;
     btn.textContent = 'Preparing PDF…';
     let box = null;
     try {
+      step('Loading the heatmaps', 4);
       await loadMedia(host.querySelector ? host : document);
-      let meta = {};
-      try { meta = JSON.parse((host.dataset && host.dataset.pdfMeta) || '{}'); } catch (e) { /* plain header */ }
-      const fileName = meta.fileName || 'Pre-test report';
       box = await buildPdfCopy(host, report, meta);
       try {
-        await savePdf(box, fileName);
+        await savePdf(box, fileName, step);
         box.innerHTML = '';
+        if (job) A.finish(job, { step: 'Downloaded', autoClear: 8000 });
       } catch (e) {
         console.warn('PDF download fell back to print:', e);
         await imagesReady(box, 6000);
+        if (job) A.finish(job, { step: 'Opened the print dialog. Choose Save as PDF there.', autoClear: 12000 });
         printFallback(box, fileName);
       }
+    } catch (e) {
+      if (job) A.fail(job, `Could not make the PDF: ${e.message}`);
+      throw e;
     } finally {
       btn.disabled = false;
       btn.innerHTML = PDF_BTN;
     }
   }
+
 
   function fileDate(iso) {
     const d = iso ? new Date(iso) : new Date();
@@ -1117,7 +1134,8 @@
       state.busy = false;
       $('bsPretestModal').style.display = 'none';
       resetForm();
-      notice(`"${assetName}" is being scored. It usually takes about 5 to 10 minutes; this page updates on its own.`);
+      if (window.Activity) window.Activity.trackPretest({ id: created.id, name: assetName });
+      notice(`"${assetName}" is uploaded and being scored. Follow it in Activity; it usually takes 5 to 10 minutes.`);
       if (state.page !== 'pretests' && typeof setNav === 'function') setNav('pretests');
       else refresh({ quiet: true });
     } catch (err) {
@@ -1128,7 +1146,8 @@
         // did not come back. Leave the test alone; the list shows how it ends.
         $('bsPretestModal').style.display = 'none';
         resetForm();
-        notice('The upload finished but the start was not confirmed. Check the list in a few minutes.');
+        if (window.Activity) window.Activity.trackPretest({ id: created.id, name: assetName });
+        notice('The upload finished but the start was not confirmed. Follow it in Activity.');
         if (state.page !== 'pretests' && typeof setNav === 'function') setNav('pretests');
         else refresh({ quiet: true });
         return;
