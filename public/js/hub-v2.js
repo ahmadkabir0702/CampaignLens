@@ -351,6 +351,13 @@
     return baseSelect(id, trigger);
   };
 
+  // What the list behind an open creative is showing, for its breadcrumb.
+  window.hubContextLabel = function () {
+    const sel = document.getElementById('status-filter');
+    if (sel && sel.value && sel.value !== 'all' && sel.selectedOptions[0]) return sel.selectedOptions[0].textContent.trim();
+    return V.tab === 'all' ? 'All creatives' : TABS[V.tab].label;
+  };
+
   function init() { paintTabs(); paintView(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
