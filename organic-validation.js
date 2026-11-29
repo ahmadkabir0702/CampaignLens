@@ -533,7 +533,7 @@ async function velocityFor(creativeId) {
         hours_between: r1(hours),
         still_climbing: share >= 0.02,
         text: share >= 0.02
-          ? `Still picking up views — it added ${gained.toLocaleString()} in the last ${Math.max(1, Math.round(hours))} hours, so the rating may yet improve.`
+          ? `Still picking up views. It added ${gained.toLocaleString()} in the last ${Math.max(1, Math.round(hours))} hours, so the rating may yet improve.`
           : `Views have flattened, so this rating is close to final.`,
       };
     }
@@ -602,8 +602,8 @@ function winnerMatches(creative, paidUnits) {
 function matchSentence(m) {
   const when = m.timing === 'opening' ? 'in the opening' : 'across the video';
   return m.helps
-    ? `${m.label} — ${when}, your paid creatives with this are rated Good more often than those without.${m.early ? ' Early sign, small groups.' : ''}`
-    : `${m.label} — ${when}, your paid creatives with this are rated Good less often than those without.${m.early ? ' Early sign, small groups.' : ''}`;
+    ? `${m.label}: ${when}, your paid creatives with this are rated Good more often than those without.${m.early ? ' Early sign, small groups.' : ''}`
+    : `${m.label}: ${when}, your paid creatives with this are rated Good less often than those without.${m.early ? ' Early sign, small groups.' : ''}`;
 }
 
 // ---------------------------------------------------------------------
@@ -923,7 +923,7 @@ async function buildValidation(brandId, creativeId) {
     if (best.length && worst.length) {
       split = `This is two decisions, not one: ${best.join(' and ')} earned the spend, ${worst.join(' and ')} did not.`;
     } else {
-      split = `It did not land the same way on every platform — ${judged.map((p) => `${p.label} ${p.cqr}`).join(', ')} — so treat each platform on its own.`;
+      split = `It did not land the same way on every platform (${judged.map((p) => `${p.label} ${p.cqr}`).join(', ')}), so treat each platform on its own.`;
     }
   }
 

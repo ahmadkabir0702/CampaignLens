@@ -53,7 +53,7 @@
       const sel = document.getElementById('ac-campaign');
       if (sel) {
         const keep = selectName || sel.value;
-        sel.innerHTML = '<option value="" disabled>Select Campaign</option>' +
+        sel.innerHTML = '<option value="" disabled>Choose a campaign</option>' +
           CAMPAIGNS.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
         sel.value = CAMPAIGNS.includes(keep) ? keep : '';
         if (!sel.value) sel.selectedIndex = 0;

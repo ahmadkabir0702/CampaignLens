@@ -103,7 +103,7 @@
        <h3 class="modal-title">Mark as Actioned</h3>
        <p class="modal-desc">Confirm this recommendation has been actioned.</p>
        <label class="field-label">Actioned by</label>
-       <div class="field-static" id="actionNameDisplay">—</div>
+       <div class="field-static" id="actionNameDisplay">–</div>
        <label class="field-label" for="actionAgencyInput">Agency</label>
        <select id="actionAgencyInput" class="modal-input">
          <option value="">Select agency</option>
@@ -234,115 +234,132 @@
 </div>
 
  <div id="addCreativeModal" class="modal-overlay">
-    <div class="modal-box" style="width: 450px;">
-       <h3 class="modal-title">Add New Creative</h3>
+    <div class="modal-box ac-box" role="dialog" aria-labelledby="ac-title">
+       <div class="mx-head">
+         <div>
+           <h3 class="modal-title" id="ac-title">Add a creative</h3>
+           <p class="modal-desc">Paste the post on each platform it went up on. Campaign Lens pulls the numbers and rates it.</p>
+         </div>
+         <button type="button" class="mx-x" aria-label="Close" onclick="closeAddCreativeModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+       </div>
        <form id="addCreativeForm" onsubmit="submitCreative(event)">
-           
+
            <!-- Every field sits in its own .ac-field wrapper. dropdowns.js
                 replaces each <select> with a styled control and moves the
                 select inside a new div, so toggling the select's own display
                 is both order-dependent and invisible. The wrapper is always
                 here, so showing and hiding works whether or not the styled
-                controls have been built yet. It also carries the spacing,
-                which the inline margins no longer can. -->
-           <div class="ac-field">
-             <input type="text" id="ac-description" class="modal-input"
-                    maxlength="20" placeholder="Short description (optional) — e.g. Shanudrie 6sec"
-                    oninput="previewCreativeId()">
-             <div id="ac-id-preview" class="ac-id-preview"></div>
-           </div>
+                controls have been built yet. -->
+           <div class="ac-sec">About the creative</div>
+           <div class="ac-grid">
+             <div class="ac-field ac-wide">
+               <label class="ac-l" for="ac-campaign">Campaign</label>
+               <select id="ac-campaign" class="modal-input" required>
+                 <option value="" disabled selected>Choose a campaign</option>
+               </select>
+               <!-- Unilever and Mindshare can add a campaign without leaving the form. -->
+               <button type="button" class="cp-inline-link" id="ac-new-campaign" hidden onclick="Campaigns.inlineOpen()">Add a new campaign</button>
+               <div class="cp-inline" id="ac-new-campaign-box" hidden>
+                 <input type="text" id="ac-new-campaign-name" class="modal-input" maxlength="120" placeholder="Campaign name, e.g. Lifebuoy Back to School 2026"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();Campaigns.inlineAdd()}if(event.key==='Escape')Campaigns.inlineClose()">
+                 <button type="button" class="btn-primary" onclick="Campaigns.inlineAdd()">Add</button>
+                 <button type="button" class="btn-outline" onclick="Campaigns.inlineClose()">Cancel</button>
+                 <div class="cp-inline-err" id="ac-new-campaign-err" hidden></div>
+               </div>
+             </div>
 
-           <div class="ac-field">
-             <select id="ac-campaign" class="modal-input" required>
-               <option value="" disabled selected>Select Campaign</option>
-             </select>
-             <!-- Unilever and Mindshare can add a campaign without leaving the form. -->
-             <button type="button" class="cp-inline-link" id="ac-new-campaign" hidden onclick="Campaigns.inlineOpen()">Add a new campaign</button>
-             <div class="cp-inline" id="ac-new-campaign-box" hidden>
-               <input type="text" id="ac-new-campaign-name" class="modal-input" maxlength="120" placeholder="Campaign name, e.g. Lifebuoy Back to School 2026"
-                      onkeydown="if(event.key==='Enter'){event.preventDefault();Campaigns.inlineAdd()}if(event.key==='Escape')Campaigns.inlineClose()">
-               <button type="button" class="btn-primary" onclick="Campaigns.inlineAdd()">Add</button>
-               <button type="button" class="btn-outline" onclick="Campaigns.inlineClose()">Cancel</button>
-               <div class="cp-inline-err" id="ac-new-campaign-err" hidden></div>
+             <div class="ac-field">
+               <label class="ac-l" for="ac-type">Who it speaks for</label>
+               <select id="ac-type" class="modal-input" onchange="toggleCreativeFields();acRecheckFb()" required>
+                 <option value="" disabled selected>Brand Say or Others Say</option>
+                 <option value="Brand Say">Brand Say</option>
+                 <option value="Others Say">Others Say</option>
+               </select>
+             </div>
+
+             <!-- What the post is. Decides which links fit each platform box,
+                  so a carousel link is never pasted as a reel or the reverse. -->
+             <div class="ac-field" id="ac-format-row">
+               <label class="ac-l" for="ac-format">Kind of post</label>
+               <select id="ac-format" class="modal-input" onchange="acFormatChanged()" required>
+                 <option value="" disabled selected>Choose one</option>
+                 <option value="video">Reel or video</option>
+                 <option value="photo">Static image</option>
+                 <option value="carousel">Carousel</option>
+               </select>
+             </div>
+
+             <div class="ac-field" id="ac-source-row" style="display:none">
+               <label class="ac-l" for="ac-source">Posted by</label>
+               <select id="ac-source" class="modal-input" onchange="previewCreativeId();acRecheckFb()">
+                 <option value="" disabled selected>Choose one</option>
+                 <option value="creator">Creator</option>
+                 <option value="community">Community</option>
+               </select>
+             </div>
+
+             <div class="ac-field" id="ac-repurposed-row" style="display:none">
+               <label class="ac-l" for="ac-repurposed">Repurposed from an earlier creative</label>
+               <select id="ac-repurposed" class="modal-input" onchange="toggleOriginalIdField()">
+                 <option value="" disabled selected>Choose one</option>
+                 <option value="No">No</option>
+                 <option value="Yes">Yes</option>
+               </select>
+             </div>
+
+             <div class="ac-field" id="ac-original-id-row" style="display:none">
+               <label class="ac-l" for="ac-original-id">Original creative</label>
+               <select id="ac-original-id" class="modal-input">
+                 <option value="" disabled selected>Choose the original</option>
+               </select>
+             </div>
+
+             <div class="ac-field ac-toggle-row ac-wide" id="ac-creator-led-row" style="display:none">
+               <label class="tgl"><input type="checkbox" id="ac-creator-led"><span class="tgl-track"></span></label>
+               <span class="ac-toggle-label">Led by a creator</span>
+             </div>
+
+             <div class="ac-field ac-wide">
+               <label class="ac-l" for="ac-description">Short name <span>optional</span></label>
+               <input type="text" id="ac-description" class="modal-input"
+                      maxlength="20" placeholder="e.g. Shanudrie 6sec"
+                      oninput="previewCreativeId()">
+               <div id="ac-id-preview" class="ac-id-preview"></div>
              </div>
            </div>
 
-           <div class="ac-field">
-             <select id="ac-type" class="modal-input" onchange="toggleCreativeFields();acRecheckFb()" required>
-               <option value="" disabled selected>Select Category</option>
-               <option value="Brand Say">Brand Say</option>
-               <option value="Others Say">Others Say</option>
-             </select>
-           </div>
-
-           <!-- What the post is. Decides which links fit each platform box,
-                so a carousel link is never pasted as a reel or the reverse. -->
-           <div class="ac-field" id="ac-format-row">
-             <select id="ac-format" class="modal-input" onchange="acFormatChanged()" required>
-               <option value="" disabled selected>What kind of post is it?</option>
-               <option value="video">Reel or video</option>
-               <option value="photo">Static image</option>
-               <option value="carousel">Carousel</option>
-             </select>
-           </div>
-
-           <div class="ac-field" id="ac-source-row" style="display:none">
-             <select id="ac-source" class="modal-input" onchange="previewCreativeId();acRecheckFb()">
-               <option value="" disabled selected>Who posted it?</option>
-               <option value="creator">Creator</option>
-               <option value="community">Community</option>
-             </select>
-           </div>
-
-           <div class="ac-field ac-toggle-row" id="ac-creator-led-row" style="display:none">
-             <label class="tgl"><input type="checkbox" id="ac-creator-led"><span class="tgl-track"></span></label>
-             <span class="ac-toggle-label">Led by a creator</span>
-           </div>
-
-           <div class="ac-field" id="ac-repurposed-row" style="display:none">
-             <select id="ac-repurposed" class="modal-input" onchange="toggleOriginalIdField()">
-               <option value="" disabled selected>Is Repurposed?</option>
-               <option value="No">No</option>
-               <option value="Yes">Yes</option>
-             </select>
-           </div>
-
-           <div class="ac-field" id="ac-original-id-row" style="display:none">
-             <select id="ac-original-id" class="modal-input">
-               <option value="" disabled selected>Select Original Creative ID</option>
-             </select>
-           </div>
-           
+           <div class="ac-sec">Where it is live</div>
            <div class="plat-rows">
              <div class="plat-row">
-               <label class="tgl"><input type="checkbox" id="ac-ig-on" onchange="onPlatToggle('ig')"><span class="tgl-track"></span></label>
-               <input type="text" id="ac-ig" class="modal-input plat-input" placeholder="Instagram link" disabled
+               <span class="plat-ab plat-ab-ig" aria-hidden="true">IG</span>
+               <input type="text" id="ac-ig" class="modal-input plat-input" placeholder="Instagram link" disabled aria-label="Instagram link"
                       onblur="acCheckOne('ig')" oninput="acClearErr('ig')">
+               <label class="tgl" title="Posted on Instagram"><input type="checkbox" id="ac-ig-on" onchange="onPlatToggle('ig')" aria-label="Posted on Instagram"><span class="tgl-track"></span></label>
              </div>
              <div class="plat-err" id="ac-ig-err"></div>
              <div class="plat-row">
-               <label class="tgl"><input type="checkbox" id="ac-fb-on" onchange="onPlatToggle('fb')"><span class="tgl-track"></span></label>
-               <input type="text" id="ac-fb" class="modal-input plat-input" placeholder="Facebook link" disabled
+               <span class="plat-ab plat-ab-fb" aria-hidden="true">FB</span>
+               <input type="text" id="ac-fb" class="modal-input plat-input" placeholder="Facebook link" disabled aria-label="Facebook link"
                       onblur="acCheckOne('fb')" oninput="acClearErr('fb')">
+               <label class="tgl" title="Posted on Facebook"><input type="checkbox" id="ac-fb-on" onchange="onPlatToggle('fb')" aria-label="Posted on Facebook"><span class="tgl-track"></span></label>
              </div>
              <div class="plat-err" id="ac-fb-err"></div>
              <div class="plat-row">
-               <label class="tgl"><input type="checkbox" id="ac-tt-on" onchange="onPlatToggle('tt')"><span class="tgl-track"></span></label>
-               <input type="text" id="ac-tt" class="modal-input plat-input" placeholder="TikTok link" disabled
+               <span class="plat-ab plat-ab-tt" aria-hidden="true">TT</span>
+               <input type="text" id="ac-tt" class="modal-input plat-input" placeholder="TikTok link" disabled aria-label="TikTok link"
                       onblur="acCheckOne('tt')" oninput="acClearErr('tt')">
+               <label class="tgl" title="Posted on TikTok"><input type="checkbox" id="ac-tt-on" onchange="onPlatToggle('tt')" aria-label="Posted on TikTok"><span class="tgl-track"></span></label>
              </div>
              <div class="plat-err" id="ac-tt-err"></div>
-             <div class="plat-hint">Turn on every platform this creative went live on. A platform left off is recorded as not used.</div>
+             <div class="plat-hint">Turn on every platform it went live on. A platform left off is recorded as not used.</div>
            </div>
 
            <div id="ac-review" style="display:none"></div>
            
-         <div id="ac-progress-container" style="display:none; margin-top: 15px; padding: 15px; background: var(--canvas-2); border-radius: 6px; border: 1px solid var(--line);">
-             <div style="font-weight: bold; color: var(--ink-900); margin-bottom: 8px; font-size: 13px;">Processing Creative</div>
-             <div style="background: #EAEFF3; border-radius: 6px; height: 8px; overflow: hidden; margin-bottom: 8px;">
-                 <div id="ac-progress-bar" style="height: 8px; width: 0%; border-radius: 6px; background: var(--primary); transition: width 0.6s ease, background 0.3s;"></div>
-             </div>
-             <div id="ac-progress-text" style="font-size: 12px; color: var(--ink-600);">Starting...</div>
+         <div id="ac-progress-container" class="ac-progress" style="display:none">
+             <div class="ac-progress-h">Adding the creative</div>
+             <div class="ac-progress-track"><div id="ac-progress-bar" class="ac-progress-fill"></div></div>
+             <div id="ac-progress-text" class="ac-progress-t">Starting…</div>
          </div>
 
         <div id="ac-summary" style="display:none; margin-top:15px;"></div>

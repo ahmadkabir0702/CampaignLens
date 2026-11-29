@@ -116,7 +116,7 @@
     titleWrap.appendChild(context);
 
     var actions = el('div', 'al-head-actions');
-    var histBtn = el('button', 'al-btn-outline', 'History');
+    var histBtn = el('button', 'al-btn-outline al-hbtn', 'History');
     histBtn.type = 'button';
     histBtn.addEventListener('click', toggleHistory);
     actions.appendChild(histBtn);
@@ -126,7 +126,7 @@
     reviewBtn.title = 'Insights the fact checker rejected';
     reviewBtn.addEventListener('click', toggleReview);
     actions.appendChild(reviewBtn);
-    var newBtn = el('button', 'al-btn-outline', 'New chat');
+    var newBtn = el('button', 'al-btn-outline al-hbtn', 'New chat');
     newBtn.type = 'button';
     newBtn.addEventListener('click', function () { startSession(true); });
     var closeBtn = el('button', 'al-btn-icon', '');
@@ -163,8 +163,10 @@
       }
     });
 
-    var send = el('button', 'al-btn-send', 'Send');
+    var send = el('button', 'al-btn-send', '');
     send.type = 'submit';
+    send.setAttribute('aria-label', 'Send');
+    send.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 
     form.appendChild(input);
     form.appendChild(send);
@@ -404,8 +406,9 @@
     var hero = el('div', 'al-empty-mark');
     hero.innerHTML = lensMark(56, 'hero');
     empty.appendChild(hero);
+    empty.appendChild(el('h3', 'al-empty-h', 'Ask about ' + brandName()));
     empty.appendChild(el('p', 'al-empty-lead',
-      'Ask about creative and campaign performance for the brand you have selected.'));
+      'Creative and campaign performance, in plain answers with the creatives behind them.'));
     nodes.messages.appendChild(empty);
     renderChips(STARTERS);
   }
