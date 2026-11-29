@@ -354,7 +354,7 @@ function msSectionOrganic(data) {
           <td class="n">${msPct(r.views, totalViews)}%</td>
           <td class="n">${fmtN(r.reach)}</td>
           <td class="n">${fmtN(r.inter)}</td>
-          <td class="n">${r.watch ? r.watch.toFixed(1) + 's' : '—'}</td>
+          <td class="n">${r.watch ? r.watch.toFixed(1) + 's' : '–'}</td>
           <td class="ms-mixcell">${msCqrBar(r.mix, r.posts)}</td>
         </tr>`).join('')}
       </tbody>

@@ -358,6 +358,33 @@
     return V.tab === 'all' ? 'All creatives' : TABS[V.tab].label;
   };
 
+  // Loading placeholders in the shape of what arrives: three decision
+  // cards, the glance line, and list rows (or picture cards).
+  const baseSkeleton = window.showSkeleton;
+  window.showSkeleton = function () {
+    if (currentPage !== 'creatives') return baseSkeleton();
+    const k = document.getElementById('kpi-row');
+    const g = document.getElementById('card-grid');
+    const c = document.getElementById('grid-count');
+    const dec = `<div class="dec sk-dec"><div class="sk" style="width:84px;height:24px;border-radius:99px"></div>
+      <div class="sk" style="width:62%;height:40px"></div><div class="sk" style="width:90%;height:14px"></div>
+      <div class="sk" style="width:70%;height:14px"></div><div class="sk" style="width:120px;height:40px;margin-top:auto;margin-left:auto;border-radius:10px"></div></div>`;
+    if (k) k.innerHTML = `<section class="hub-dec"><div class="hub-h"><div class="sk" style="width:180px;height:22px"></div></div>
+      <div class="dec-grid">${dec}${dec}${dec}</div></section>
+      <section class="glance">${Array.from({ length: 5 }, () => `<div class="gl"><div class="sk" style="width:60%;height:12px"></div>
+        <div class="sk" style="width:46%;height:24px;margin-top:8px"></div><div class="sk" style="width:74%;height:11px;margin-top:8px"></div></div>`).join('')}</section>`;
+    if (g) {
+      paintView();
+      g.innerHTML = V.view === 'list'
+        ? Array.from({ length: 6 }, () => `<div class="hr sk-row"><span class="hr-c"><span class="hr-img sk"></span>
+            <span class="hr-id"><span class="sk" style="width:120px;height:16px"></span><span class="sk" style="width:160px;height:12px;margin-top:6px"></span></span></span>
+            ${'<span class="hr-col"><span class="sk" style="width:80px;height:15px"></span><span class="sk" style="width:100px;height:12px;margin-top:6px"></span></span>'.repeat(3)}
+            <span class="hr-col hr-r"><span class="sk" style="width:36px;height:22px"></span></span><span></span></div>`).join('')
+        : baseSkeleton.skeletonCardsOnly ? '' : (typeof skeletonCards === 'function' ? skeletonCards() : '');
+    }
+    if (c) c.textContent = '';
+  };
+
   function init() { paintTabs(); paintView(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

@@ -672,7 +672,7 @@
       <div class="so-card" id="sg-sec-delivery">
         <div class="so-sec-title">Estimated delivery</div>
         ${itemWrap('delivery', 'Fill in the estimates that apply', `<div class="so-egrid">${I.DELIVERY_FIELDS.map(([k, l]) =>
-          `<label>${l}<input data-f="delivery.${k}" value="${esc(f.delivery[k] || '')}" placeholder="—"></label>`).join('')}</div>`)}
+          `<label>${l}<input data-f="delivery.${k}" value="${esc(f.delivery[k] || '')}" placeholder="–"></label>`).join('')}</div>`)}
       </div>
 
       <div class="so-card" id="sg-sec-setup">
