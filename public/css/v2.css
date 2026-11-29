@@ -814,3 +814,72 @@ button.cr2-tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px
 }
 .al-head-title{white-space:nowrap}
 @media (max-width:560px){.al-head{padding:12px}.al-head-actions{gap:4px}.al-btn-outline{padding:0 10px}}
+
+/* ==========================================================================
+   Inside the creative page's folds: paid numbers, how it is holding up,
+   organic detail, lineage. Same rules: words for ratings, no pills, no
+   coloured edge lines, thin bars against a baseline.
+   ========================================================================== */
+.kpi-pill,.val-badge,.card-type,.orgval-grade,.dsum-plat-v,.warning-badge,.tag-lineage,.lin-count{background:none!important;padding:0!important;height:auto!important;
+  border-radius:0!important;font-weight:600!important;border:0!important}
+.kpi-pill.good-bg,.val-badge.val-good,.orgval-grade.good-bg,.val-badge.good-bg{color:var(--rw-good)!important}
+.kpi-pill.avg-bg,.val-badge.val-avg,.orgval-grade.avg-bg,.val-badge.avg-bg{color:var(--rw-avg)!important}
+.kpi-pill.poor-bg,.orgval-grade.poor-bg,.val-badge.poor-bg{color:var(--rw-poor)!important}
+.kpi-pill.inv-bg,.val-badge.inv-bg,.orgval-grade-none{color:var(--rw-none)!important;font-weight:500!important}
+.warning-badge{color:var(--rw-avg)!important}
+
+/* Paid numbers */
+.cv-fold .dm-head{margin:6px 0 10px;font:600 14px var(--font);color:var(--ink-900)}
+.cv-fold .detail-metrics{gap:0;border:1px solid var(--rule);border-radius:14px;overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.cv-fold .dm{background:#fff;border-radius:0;padding:14px 16px;border-right:1px solid var(--rule);margin-right:-1px}
+.cv-fold .dm-label{font:400 12.5px var(--font);color:var(--rw-none);margin-bottom:4px}
+.cv-fold .dm-val{font:600 22px/28px var(--font)!important;color:var(--ink-900)}
+.cv-fold .dm-sub,.cv-fold .dm div[style*="font-size:10px"]{font:400 12.5px/18px var(--font)!important;color:var(--rw-none)!important}
+
+/* How it is holding up */
+.orgval-plat{background:#fff!important;border:1px solid var(--rule);border-radius:14px!important;box-shadow:none!important;padding:16px 18px!important}
+.orgval-plat-head .organic-platform{font:600 15px var(--font)!important}
+.fat-table th{font:400 12.5px var(--font)!important;color:var(--rw-none)!important;text-transform:none!important;letter-spacing:0!important}
+.fat-table td{font-size:14px!important;padding-top:10px!important;padding-bottom:10px!important;border-bottom-color:#F3F4F6!important}
+.fat-grade .val-badge{font-size:14px!important}
+/* Calls and verdicts: a soft tinted note, no coloured edge line */
+.orgval-rec{border:0!important;border-radius:12px!important;padding:12px 14px!important;font:400 14px/20px var(--font)!important;color:#2E323A!important;background:#F6F7F8!important}
+.orgval-rec-go,.orgval-rec.fat-improved{background:var(--dec-ready)!important}
+.orgval-rec-mid{background:var(--dec-wear)!important}
+.orgval-rec-stop,.orgval-rec.fat-faded{background:var(--dec-recut)!important}
+.orgval-line{font-size:13.5px!important;line-height:20px!important;color:#3D424C!important}
+.orgval-divider{font:600 13px var(--font)!important;color:var(--ink-900)!important;text-transform:none!important;letter-spacing:0!important}
+/* Where it ranks: a thin mark from a baseline, the brand median as a tick */
+.orgval-dim-track{height:14px!important;border-radius:0!important;background:none!important;border-left:1px solid #C9CED5;position:relative;overflow:visible!important}
+.orgval-dim-fill{height:14px!important;border-radius:0 4px 4px 0!important}
+.orgval-dim-mid{width:1px!important;background:var(--ink-900)!important;top:-3px!important;bottom:-3px!important;height:auto!important;opacity:.5}
+.orgval-dim-v{font-weight:600!important;color:var(--ink-900)!important}
+.orgval-react-bar{height:20px!important;border-radius:0!important;gap:2px;background:none!important}
+.orgval-react-seg{height:20px!important;border-radius:4px}
+.orgval-counts .organic-stat-label{color:var(--rw-none)!important}
+
+/* Validation in progress, on the picture cards */
+.card-validating-track{height:4px!important;border-radius:2px!important}
+.card-validating-fill{border-radius:2px!important}
+
+/* Lineage */
+.lineage{border:1px solid var(--rule);border-radius:14px;padding:14px 16px;background:#fff}
+.lin-title{font:600 14px var(--font);color:var(--ink-900)}
+.lin-count{color:var(--rw-none)!important;font-weight:400!important}
+
+/* Repurposing block on the creative page */
+.cv-main > .rp-panel{border-radius:16px!important;padding:18px 20px!important}
+.rp-panel-head h4{font:600 16px var(--font)!important}
+
+/* Small leftovers */
+.bs-fact + .bs-fact::before{width:auto!important;height:auto!important;border-radius:0!important;background:none!important;content:'\00B7'!important;color:var(--rw-none)}
+.sg-jump-dot{border-radius:3px!important}
+.mini-bar-track{height:4px;border-radius:2px}
+.filter-pill{border-radius:10px!important;height:34px!important}
+.filter-pill span{border-radius:8px!important}
+.dec-go,.lib-tools .filters-btn,.lib-tools .sort-dir{white-space:nowrap}
+.sk-dec{background:#F6F7F8!important}
+.sk-dec .sk,.sk-row .sk,.glance .sk{display:block}
+.sk-row{pointer-events:none}
+.sk-row .hr-img{background:#EEF0F2}
+.orgval-dim-fill{background:var(--primary)!important}

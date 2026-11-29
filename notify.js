@@ -48,7 +48,7 @@ async function sendSlack(text) {
 /** Creative processed and written to the database. */
 async function notifySuccess(info) {
   const { creativeId, brand, campaign, platform, duration, hook, addedBy } = info;
-  const subject = `Creative added — ${creativeId}`;
+  const subject = `Creative added: ${creativeId}`;
   const html = `
     <div style="font-family:Rubik,Arial,Helvetica,sans-serif;color:#1A1A4F;font-size:15px;line-height:22px;max-width:520px">
       <p style="margin:0 0 6px;font-size:16px">Creative added to the system</p>
@@ -56,7 +56,7 @@ async function notifySuccess(info) {
         The video was analysed successfully and is now in the Creative Hub.
       </p>
 
-      <p style="margin:0 0 6px;color:#4A4A75;font-size:13px">Creative ID — use this in the ad name, after the pipe</p>
+      <p style="margin:0 0 6px;color:#4A4A75;font-size:13px">Creative ID. Use this in the ad name, after the pipe</p>
       <div style="display:inline-block;padding:12px 16px;margin:0 0 20px;background:#F4F6F8;
                   border:1px solid #DCDCE6;border-radius:6px;
                   font-family:'Courier New',Courier,monospace;font-size:18px;
@@ -75,21 +75,21 @@ async function notifySuccess(info) {
       ${hook ? `<p style="margin:16px 0 0;padding:12px 14px;background:#F4F6F8;border-radius:6px;color:#4A4A75;font-size:14px"><strong style="color:#1A1A4F;font-weight:500">Hook</strong><br>${esc(hook)}</p>` : ''}
       ${APP_URL ? `<p style="margin:22px 0 0"><a href="${esc(APP_URL)}" style="color:#000050;font-weight:500">Open Campaign Lens</a></p>` : ''}
     </div>`;
-  const slack = `:white_check_mark: Creative added — \`${creativeId}\`\n> ${brand} / ${campaign} · ${platform}${duration == null ? '' : ` · ${duration}s`}`;
+  const slack = `:white_check_mark: Creative added: \`${creativeId}\`\n> ${brand} / ${campaign} · ${platform}${duration == null ? '' : ` · ${duration}s`}`;
   return dispatch(subject, html, slack);
 }
 
 /** Analysis failed after every retry. Nothing was written. */
 async function notifyFailure(info) {
   const { creativeId, brand, campaign, link, error, attempts } = info;
-  const subject = `Creative could not be added — ${campaign}`;
+  const subject = `Creative could not be added: ${campaign}`;
   const html = `
     <div style="font-family:Rubik,Arial,sans-serif;color:#1A1A4F;font-size:15px;line-height:22px">
       <p style="margin:0 0 6px;font-size:16px">Creative could not be added</p>
       <p style="margin:0 0 16px;color:#4A4A75;font-size:14px">
         The video failed to process after ${esc(attempts)} attempts.
         <strong style="color:#1A1A4F">Nothing was written to the database</strong> and no creative ID was
-        issued — add it again to retry.
+        issued. Add it again to retry.
       </p>
       <table style="border-collapse:collapse;font-size:14px">
         <tr><td style="padding:3px 16px 3px 0;color:#4A4A75">Brand</td><td>${esc(brand)}</td></tr>
@@ -100,7 +100,7 @@ async function notifyFailure(info) {
         ${esc(error)}
       </p>
     </div>`;
-  const slack = `:x: Creative could not be added — ${brand} / ${campaign} (${attempts} attempts, nothing saved)\n> ${error}`;
+  const slack = `:x: Creative could not be added: ${brand} / ${campaign} (${attempts} attempts, nothing saved)\n> ${error}`;
   return dispatch(subject, html, slack);
 }
 

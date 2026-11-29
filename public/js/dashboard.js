@@ -1434,7 +1434,7 @@ function updateSummaryOrganic(v) {
     const g = p.cqr || null;
     return `<span class="dsum-plat"><span class="dsum-plat-k">${pl.label}</span>${
       isGrade(g) ? `<span class="dsum-plat-v ${cqrClass(g)}">${g}</span>`
-                 : `<span class="dsum-plat-v dsum-plat-none">${p.state ? stateShort(p.state) : '—'}</span>`}</span>`;
+                 : `<span class="dsum-plat-v dsum-plat-none">${p.state ? stateShort(p.state) : '–'}</span>`}</span>`;
   });
   if (!cells.length) return;
   const target = box.querySelector('.dsum-plats') || box.querySelector('.dsum-val');
@@ -1490,7 +1490,7 @@ function detailSummaryHTML(d) {
       ${orgCells.length ? `<div class="dsum-plats">${orgCells.map(o =>
         `<span class="dsum-plat"><span class="dsum-plat-k">${o.label}</span>${
           isGrade(o.v) ? `<span class="dsum-plat-v ${cqrClass(o.v)}">${o.v}</span>`
-                       : `<span class="dsum-plat-v dsum-plat-none">${o.v ? stateShort(o.v) : '—'}</span>`}</span>`
+                       : `<span class="dsum-plat-v dsum-plat-none">${o.v ? stateShort(o.v) : '–'}</span>`}</span>`
         ).join('')}</div>` : `<div class="dsum-val dsum-quiet">Not rated</div>`}
     </div>
     ${paidSplit ? `<div class="dsum-cell"><div class="dsum-label">Paid CQR</div>${paidSplit}</div>`
@@ -2162,7 +2162,7 @@ function getMetricsHTML(item, titleLabel, isStatic) {
       <div class="detail-metrics" style="margin-bottom:6px;">
         <div class="dm"><div class="dm-label">Spend</div><div class="dm-val">${fmt(item.spend)}</div></div>
         <div class="dm"><div class="dm-label">Reach</div><div class="dm-val">${fmtN(item.reach)}</div><div style="font-size:10px;color:var(--c-muted);margin-top:2px;">Impr: ${fmtN(item.impressions)}</div></div>
-        <div class="dm"><div class="dm-label">CPM</div><div class="dm-val">${cpm === null ? '—' : fmt(Math.round(cpm))}</div></div>
+        <div class="dm"><div class="dm-label">CPM</div><div class="dm-val">${cpm === null ? '–' : fmt(Math.round(cpm))}</div></div>
         <div class="dm"><div class="dm-label">Paid CQR</div><div class="dm-val dsum-quiet" title="${escapeHtml(STATE_WHY['Not Rated'])}">Not rated</div><div style="font-size:10px;color:var(--c-muted);margin-top:2px;">Video-only rating</div></div>
       </div>
     </div>`;
@@ -2174,10 +2174,10 @@ function getMetricsHTML(item, titleLabel, isStatic) {
     <div style="margin-bottom:12px;">
       <div class="dm-head">${titleLabel} paid results</div>
       <div class="detail-metrics" style="margin-bottom:6px;">
-        <div class="dm"><div class="dm-label">CQR</div><div class="dm-val big-cqr ${cqrColorClass}" title="${escapeHtml(STATE_WHY[item.cqr] || '')}">${isGrade(item.cqr) ? item.cqr : (item.cqr ? escapeHtml(stateShort(item.cqr)) : '—')}</div>${durLabel}</div>
+        <div class="dm"><div class="dm-label">CQR</div><div class="dm-val big-cqr ${cqrColorClass}" title="${escapeHtml(STATE_WHY[item.cqr] || '')}">${isGrade(item.cqr) ? item.cqr : (item.cqr ? escapeHtml(stateShort(item.cqr)) : '–')}</div>${durLabel}</div>
         <div class="dm"><div class="dm-label">Spend and reach</div><div class="dm-val">${fmt(item.spend)}</div><div class="dm-sub">Reach ${fmtN(item.reach)} · ${fmtN(item.impressions)} impressions</div></div>
-        <div class="dm"><div class="dm-label">Hook rate</div><div class="dm-val" style="color:${hookColor(item.hookRate)}">${(item.hookRate||0).toFixed(1)}%</div><div><span class="kpi-pill ${cqrClass(item.hookQual)}">${item.hookQual||'—'}</span></div></div>
-        <div class="dm"><div class="dm-label">Hold rate</div><div class="dm-val" style="color:var(--ink-900)">${hlValFormatted}</div><div><span class="kpi-pill ${cqrClass(item.holdQual)}">${item.holdQual||'—'}</span></div></div>
+        <div class="dm"><div class="dm-label">Hook rate</div><div class="dm-val" style="color:${hookColor(item.hookRate)}">${(item.hookRate||0).toFixed(1)}%</div><div><span class="kpi-pill ${cqrClass(item.hookQual)}">${item.hookQual||'–'}</span></div></div>
+        <div class="dm"><div class="dm-label">Hold rate</div><div class="dm-val" style="color:var(--ink-900)">${hlValFormatted}</div><div><span class="kpi-pill ${cqrClass(item.holdQual)}">${item.holdQual||'–'}</span></div></div>
       </div>
     </div>`;
 }
@@ -2384,15 +2384,15 @@ function buildFatigueHTML(f) {
   }
   const chip = g => g && GRADE_CLASS[g]
     ? `<span class="val-badge ${GRADE_CLASS[g]}">${esc(g)}</span>`
-    : `<span class="val-badge inv-bg">${esc(g || '—')}</span>`;
+    : `<span class="val-badge inv-bg">${esc(g || '–')}</span>`;
   const day = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 
   const blocks = f.platforms.map(p => {
     const rows = p.windows.map(w => `
       <tr class="${w.key === 'lifetime' ? 'fat-lifetime' : ''}">
         <td>${esc(w.label)}<div class="fat-dates">${day(w.from)} to ${day(w.to)}</div></td>
-        <td class="fat-num">${w.hook_rate === null ? '—' : w.hook_rate + '%'}</td>
-        <td class="fat-num">${w.hold_rate === null ? '—' : w.hold_rate + '%'}</td>
+        <td class="fat-num">${w.hook_rate === null ? '–' : w.hook_rate + '%'}</td>
+        <td class="fat-num">${w.hold_rate === null ? '–' : w.hold_rate + '%'}</td>
         <td class="fat-num">${fmt(Math.round(w.spend || 0))}</td>
         <td class="fat-grade">${chip(w.cqr)}${w.thin ? '<div class="fat-dates">thin</div>' : ''}</td>
       </tr>`).join('');
@@ -2560,7 +2560,7 @@ function buildValidationHTML(v) {
   const recLine = (rec) => {
     const r = rec || {};
     const head = ACTION_LABEL[r.action] || 'Recommendation';
-    return `<b>${head}</b>${r.text ? ' — ' + esc(r.text) : ''}`;
+    return `<b>${head}</b>${r.text ? ': ' + esc(r.text) : ''}`;
   };
 
   // The raw counts, in each platform's own naming.
@@ -2781,7 +2781,7 @@ function originOf(d) {
 
 function lineageRow(x) {
   const bits = [x.campaign, x.month].filter(Boolean).join(' · ');
-  const hook = (x.hookRate || x.hookRate === 0) ? kpiPct(x.hookRate) : '—';
+  const hook = (x.hookRate || x.hookRate === 0) ? kpiPct(x.hookRate) : '–';
   return `<button class="lin-row" data-press onclick="selectCard(${jsq(x.id)}, this)">
       <span class="lin-name">${escapeHtml(x.short || x.id)}</span>
       <span class="lin-meta">${escapeHtml(bits)}</span>
@@ -2790,7 +2790,7 @@ function lineageRow(x) {
 }
 
 function kpiPct(v) {
-  if (v === null || v === undefined || isNaN(v)) return '—';
+  if (v === null || v === undefined || isNaN(v)) return '–';
   return (v > 1 ? v : v * 100).toFixed(1) + '%';
 }
 
@@ -3746,7 +3746,7 @@ async function submitCreative(e) {
     }
   } catch (err) {
     console.error(err);
-    setProgress(100, 'Network error — could not reach server.', '#C2414B');
+    setProgress(100, 'Network error: could not reach the server.', '#C2414B');
     progressBar.style.background = '#C2414B';
     resetSubmitUI(3000);
   }

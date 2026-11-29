@@ -271,7 +271,7 @@ function crRenderSummary() {
     msTile('Posts', String(posts.length),
       `${(posts.length / Math.max(profiles.length, 1)).toFixed(1)} per ${v.one}`) +
     msTile('Share of organic views', `${msPct(views, allViews)}%`, `${fmtN(views)} views`) +
-    msTile('Rated Good', crGoodShare(mix) === null ? '—' : `${crGoodShare(mix)}%`,
+    msTile('Rated Good', crGoodShare(mix) === null ? '–' : `${crGoodShare(mix)}%`,
       `of ${crPlural(crRated(mix), 'rated post')}`);
 
   // Creators, Community and Brand Say side by side, in the same scope.
@@ -449,11 +449,11 @@ function crRenderDetail(name) {
         <div class="cr-plat-col">
           <div class="cr-plat-name">${pl.label}</div>
           ${row('Views', fmtN(o.views || o.videoViews || 0))}
-          ${row('Reach', o.reach ? fmtN(o.reach) : '—')}
+          ${row('Reach', o.reach ? fmtN(o.reach) : '–')}
           ${row(pl.code === 'fb' ? 'Reactions' : 'Likes', fmtN(o.likes || o.reactions || 0))}
           ${row('Comments', fmtN(o.comments || 0))}
           ${row('Shares', fmtN(o.shares || 0))}
-          ${row('Avg watch', o.avgWatchTime ? o.avgWatchTime.toFixed(1) + 's' : '—')}
+          ${row('Avg watch', o.avgWatchTime ? o.avgWatchTime.toFixed(1) + 's' : '–')}
           <div style="margin-top:8px">
             <span class="kpi-pill ${cqrClass(o.cqr)}">${o.cqr || 'Not rated'}</span>
           </div>
@@ -507,9 +507,9 @@ function crRenderDetail(name) {
       <div class="detail-metrics" style="margin-bottom:16px">
         <div class="dm"><div class="dm-label">Organic views</div><div class="dm-val">${fmtN(p.views)}</div>
           <div class="cr-dm-sub">${fmtN(Math.round(p.views / p.posts.length))} per post</div></div>
-        <div class="dm"><div class="dm-label">Rated Good</div><div class="dm-val">${share === null ? '—' : share + '%'}</div>
+        <div class="dm"><div class="dm-label">Rated Good</div><div class="dm-val">${share === null ? '–' : share + '%'}</div>
           <div class="cr-dm-sub">of ${crPlural(crRated(p.mix), 'rated post')}</div></div>
-        <div class="dm"><div class="dm-label">Strongest on</div><div class="dm-val">${p.strongest || '—'}</div>
+        <div class="dm"><div class="dm-label">Strongest on</div><div class="dm-val">${p.strongest || '–'}</div>
           <div class="cr-dm-sub">${p.strongest ? 'best share of Good' : p.platforms.length > 1 ? 'no clear lead yet' : 'one platform'}</div></div>
       </div>
       ${crRated(p.mix) ? `<div style="margin-bottom:20px">${msCqrBar(p.mix, p.posts.length)}</div>` : ''}
