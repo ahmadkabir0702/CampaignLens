@@ -24,9 +24,13 @@ const { query } = require('../../db');
 
 const r2 = require('../lens/r2');
 const { OBJECTIVES } = require('../lens/score');
+const engineStore = require('../engine/store');
 
 const TTL_HOURS = Number(process.env.PRETEST_TTL_HOURS || 72);
 const DAILY_CAP = Number(process.env.BS_DAILY_CAP || 40);
+// In-house pre-tests (server/engine) use none of the scoring service's quota
+// and have a limit of their own, as a guard on analysis cost.
+const ENGINE_DAILY_CAP = Number(process.env.ENGINE_DAILY_CAP || 60);
 
 // Lux: Scheduled for ~1 minute, Created for ~3.5, done at 5. First look at
 // 90 seconds, then every 45 seconds for an hour, then every 5 minutes, and
@@ -60,7 +64,12 @@ function queuePoll(rowId, delay) {
 
 // ── Quota ────────────────────────────────────────────────────────────────────
 // Pre-tests only. Added creatives are scored whatever the count.
-async function checkPretestCap() {
+async function checkPretestCap(engine) {
+  if (engine === 'lens') {
+    const n = await engineStore.startedToday();
+    if (n >= ENGINE_DAILY_CAP) throw new HttpError(429, `Today's limit of ${ENGINE_DAILY_CAP} pre-tests has been reached. Try again tomorrow.`);
+    return;
+  }
   const today = await store.pretestsStartedToday();
   if (today >= DAILY_CAP) {
     throw new HttpError(429, `Today's limit of ${DAILY_CAP} pre-tests has been reached. Try again tomorrow.`);
@@ -97,7 +106,10 @@ const uploadMode = () => (r2.configured() ? 'stored' : 'direct');
  * uploaded, then hands the browser a one-file upload link.
  */
 async function createPretest({ brandId, username, fields }) {
-  if (!client.configured()) throw new HttpError(503, 'Pre-testing is not connected on this server yet.');
+  // Accounts on the in-house engine never touch the scoring service.
+  const engine = (await engineStore.onFor(username)) ? 'lens' : null;
+  if (engine && !r2.configured()) throw new HttpError(503, 'Pre-testing needs temporary storage, which is not set up on this server yet.');
+  if (!engine && !client.configured()) throw new HttpError(503, 'Pre-testing is not connected on this server yet.');
   const brand = await store.brandInfo(brandId);
   if (!brand) throw new HttpError(404, 'Brand not found.');
 
@@ -115,7 +127,7 @@ async function createPretest({ brandId, username, fields }) {
 
   let briefing;
   try {
-    briefing = buildBriefing({
+    briefing = (engine ? buildOwnBriefing : buildBriefing)({
       channel: fields.channel,
       projectName: [fields.campaign, assetName].filter(Boolean).join(' · '),
       assetName,
@@ -129,7 +141,7 @@ async function createPretest({ brandId, username, fields }) {
     });
   } catch (e) { throw new HttpError(400, e.message); }
 
-  await checkPretestCap();
+  await checkPretestCap(engine);
 
   const fileName = safeFileName(fields.file_name);
 
@@ -142,7 +154,7 @@ async function createPretest({ brandId, username, fields }) {
       bsJobId: null, kind: 'pretest', brandId, requestedBy: username, status: 'uploading',
       channel: briefing.channel, briefing, assetName, fileName, fileBytes,
     });
-    await store.updateJob(row.id, { upload_key: key });
+    await store.updateJob(row.id, engine ? { upload_key: key, engine } : { upload_key: key });
     await saveObjective(row.id, objective);
     return { row, upload: await r2.uploadLink(key, t.type, fileBytes) };
   }
@@ -155,6 +167,30 @@ async function createPretest({ brandId, username, fields }) {
   });
   await saveObjective(row.id, objective);
   return { row, upload: { method: 'POST', url: asset.uploadUrl, fields: asset.fields } };
+}
+
+/**
+ * The briefing of an in-house pre-test. Same fields the report reads, without
+ * the scoring service's fixed lists: a new client's brand needs no business
+ * group or category to be tested.
+ */
+function buildOwnBriefing({ channel, projectName, assetName, brandName, category, contentType, keyMessage }) {
+  if (!CHANNELS[channel]) throw new Error('Choose a placement.');
+  const clean = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+  const input = {
+    channel,
+    projectName: clean(projectName, 120) || 'Campaign Lens',
+    category: clean(category, 80) || null,
+    assetName: clean(assetName, 120) || 'asset',
+    contentOrigin: contentType === 'Others Say' ? 'Creator' : 'Brand',
+    brandNames: [clean(brandName, 80) || 'Brand'],
+  };
+  const msg = clean(keyMessage, 600);
+  if (msg) {
+    if (msg.split(' ').filter(Boolean).length > 50) throw new Error('Keep the key message to 50 words or fewer.');
+    input.intendedMessages = [msg];
+  }
+  return input;
 }
 
 // Written on its own so a database that has not had migration 048 yet still
@@ -184,7 +220,7 @@ async function freshUpload(row) {
 // Step 3 of 3, after the browser's upload succeeded. Uses one test of quota.
 async function startPretest(row) {
   if (row.status !== 'uploading') throw new HttpError(409, 'This pre-test has already been started.');
-  await checkPretestCap();
+  await checkPretestCap(row.engine);
 
   if (row.upload_key) {
     // The file must really be there, at the size the link was made for.
@@ -263,6 +299,7 @@ async function failUploadedPretest(row, message) {
 async function removePretest(row) {
   if (row.upload_key) r2.remove(row.upload_key).catch(() => {});
   require('../lens/store').removeForPretest(row.id).catch(() => {});
+  if (row.engine) engineStore.removeMedia(row.id).catch(() => {});
   if (row.status === 'uploading') {
     return store.updateJob(row.id, { status: 'failed', error: 'Cancelled before the upload finished' });
   }
@@ -481,15 +518,22 @@ async function expireNow() {
   for (const id of stalled) await queuePoll(id, 1000);
   const stuck = await store.failStuckUploads().catch(() => 0);
   const lensGone = await require('../lens/store').expire().catch(() => 0);
+  await engineStore.expire().catch(() => 0);
   if (expired || abandoned || stalled.length || stuck || lensGone) {
     console.log(`[brainsuite] expired ${expired} pre-test report(s), closed ${abandoned} abandoned upload(s), restarted ${stalled.length} poll(s), closed ${stuck} stuck pre-test(s), cleared ${lensGone} sound and funnel result(s)`);
   }
   return { expired, abandoned, restarted: stalled.length, stuck, lensGone };
 }
 
-function settings() {
+/**
+ * What the form needs to know. With the in-house engine on for this account,
+ * pre-testing is ready as soon as temporary storage is, whether or not the
+ * scoring service is connected.
+ */
+function settings({ ownEngine = false } = {}) {
   return {
-    configured: client.configured(),
+    ownEngine,
+    configured: ownEngine ? r2.configured() : client.configured(),
     queue: !!getConnection(),
     ttlHours: TTL_HOURS, dailyCap: DAILY_CAP,
     channels: CHANNELS,
@@ -501,6 +545,6 @@ function settings() {
 module.exports = {
   HttpError, createPretest, freshUpload, startPretest, removePretest,
   sendUploadedPretest, failUploadedPretest, uploadMode,
-  pollOnce, queuePoll, mediaFor, scoreCreative, retryCreativeUpload, expireNow, settings,
+  pollOnce, queuePoll, mediaFor, scoreCreative, retryCreativeUpload, expireNow, settings, buildOwnBriefing,
   statusFor, safeFileName,
 };

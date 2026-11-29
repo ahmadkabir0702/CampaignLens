@@ -137,6 +137,9 @@ async function processPretest(job, ai) {
       return { failed: 'no video' };
     }
 
+    // An account on the in-house engine: scored here, nothing sent out.
+    if (row.engine === 'lens') return await processOwnPretest({ job, ai, row, tmp, info, ref });
+
     // 2. The scoring service. Quota is used once, here.
     if (!row.bs_uploaded_at) {
       await job.updateProgress({ step: 'scoring' }).catch(() => {});
@@ -183,15 +186,76 @@ async function processPretest(job, ai) {
   }
 }
 
+/**
+ * A pre-test on the in-house engine (server/engine), for accounts it is
+ * switched on for. Everything is worked out first and written at the end:
+ * Sound and the objective scores, then the heatmaps, then the score itself,
+ * which is what marks the report ready. So the report still appears in one
+ * go, and a retry after a failure starts clean.
+ */
+async function processOwnPretest({ job, ai, row, tmp, info, ref }) {
+  const bsStore = require('../brainsuite/store');
+  const { CHANNELS } = require('../brainsuite/briefing');
+  const engine = require('../engine/service');
+  const engineStore = require('../engine/store');
+  const r2 = require('./r2');
+  const rowId = row.id;
+  if (row.status === 'succeeded') {
+    await r2.remove(row.upload_key).catch(() => {});
+    return { skipped: 'already scored' };
+  }
+  if (!ai) throw new Error('Video analysis is not connected on this server.');
+  await bsStore.updateIfRunning(rowId, { status: 'analysing' });
+  const step = s => job.updateProgress({ step: s }).catch(() => {});
+
+  step('analysing');
+  const { analyseVideo, deriveTimelineMetrics } = require('../../worker');
+  const name = await brandName(row.brand_id);
+  const raw = await analyseVideo(ai, tmp, info.duration, name);
+  const d = deriveTimelineMetrics(raw.timeline_attrs);
+  const analysis = { ...raw, product_screen_pct: d.productPct, time_to_product_s: d.timeToProduct, duration: info.duration || raw.duration };
+  const a = store.slimAnalysis(analysis) || {};
+
+  const briefing = row.briefing || {};
+  const out = await engine.run({
+    filePath: tmp, info, ai, analysis: a, channel: row.channel, brandName: name,
+    keyMessage: briefing.intendedMessages ? briefing.intendedMessages[0] : null,
+    placement: CHANNELS[row.channel] || row.channel, contentOrigin: briefing.contentOrigin, onStep: step,
+  });
+  const summary = out.summary;
+
+  const loud = info.hasAudio ? await ffmpeg.loudness(tmp) : null;
+  const meta = { duration: info.duration, isStatic: false };
+  const sound = scoreSound({ a, loud, bs: summary, meta });
+  const funnel = scoreFunnel({ a, bs: summary, sound, meta, objective: row.objective || null });
+  const costUsd = (raw._usage ? raw._usage.cost_usd : 0) + (out.costUsd || 0);
+
+  await store.save(ref, {
+    analysis: a, sound, funnel, costUsd,
+    expiresAt: new Date(Date.now() + (TTL_HOURS + 24) * 3600 * 1000),
+  });
+  await engineStore.saveMedia(rowId, out.media);
+  const saved = await bsStore.completeWithResult(rowId, summary, null, new Date(Date.now() + TTL_HOURS * 3600 * 1000));
+  if (!saved) {
+    // Deleted or cancelled while it was being scored: leave nothing behind.
+    await store.removeForPretest(rowId).catch(() => {});
+    await engineStore.removeMedia(rowId).catch(() => {});
+  } else {
+    console.log(`[engine] pre-test ${rowId} scored ${summary.total.score} (${summary.total.rating}), $${costUsd.toFixed(3)}`);
+  }
+  await r2.remove(row.upload_key).catch(e => console.warn(`[lens] could not delete ${row.upload_key}: ${e.message}`));
+  return { ok: true, engine: 'lens' };
+}
+
 /** After the last attempt failed: close the pre-test and delete the file. */
 async function pretestGaveUp(rowId, err) {
   const bsStore = require('../brainsuite/store');
   const bsService = require('../brainsuite/service');
   const r2 = require('./r2');
   const row = await bsStore.getJob(rowId);
-  if (!row) return;
+  if (!row || row.status === 'succeeded') return;
   if (!row.bs_uploaded_at) await bsService.failUploadedPretest(row, `The video could not be processed: ${String(err && err.message || err).slice(0, 200)}`);
   await r2.remove(row.upload_key).catch(() => {});
 }
 
-module.exports = { runForVideo, runForStatic, refreshFunnel, processPretest, pretestGaveUp, checksFor };
+module.exports = { runForVideo, runForStatic, refreshFunnel, processPretest, processOwnPretest, pretestGaveUp, checksFor };

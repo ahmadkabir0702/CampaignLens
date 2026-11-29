@@ -121,8 +121,58 @@
         <span class="bs-fix-name">${esc(k.name)}</span>
         <span class="bs-fix-val">${esc(k.display)}</span></div>
       ${k.tip ? `<div class="bs-fix-tip">${esc(k.tip)}</div>` : ''}
-      ${passMark(k.norm) ? `<div class="bs-fix-mark">${esc(passMark(k.norm))}</div>` : ''}
+      ${passMark(k.norm) || k.at != null ? `<div class="bs-fix-mark">${esc([k.at != null ? `Seen at ${clock(k.at)}` : '', passMark(k.norm)].filter(Boolean).join(' · '))}</div>` : ''}
     </li>`;
+
+  // 7.4 -> "0:07"
+  function clock(t) {
+    const n = Math.max(0, Math.round(Number(t) || 0));
+    return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+  }
+
+  // ── What the in-house engine adds ──────────────────────────────────────────
+  // Attention on the brand, the product, people and text, second by second,
+  // as thin bars from a baseline: one row each, the same scale on all four.
+  function attentionHTML(s) {
+    const a = s && s.attention;
+    if (!a || !Array.isArray(a.brand) || !a.brand.length) return '';
+    const rows = [['brand', 'Brand'], ['product', 'Product'], ['face', 'People'], ['text', 'On-screen text']]
+      .filter(([k]) => Array.isArray(a[k]) && a[k].some(v => v > 0));
+    if (!rows.length) return '';
+    const n = a.brand.length, step = a.step || 1;
+    const top = Math.max(20, ...rows.map(([k]) => Math.max(...a[k])));
+    // Thin bars, each centred in its second's slot.
+    const W = 600, H = 44, slot = W / n, bw = Math.max(1.5, Math.min(7, slot - (n > 40 ? 1 : 2)));
+    const strip = (k, name) => {
+      const bars = a[k].map((v, i) => {
+        const h = v > 0 ? Math.max(1.5, (v / top) * (H - 2)) : 0;
+        return h ? `<rect x="${(i * slot + (slot - bw) / 2).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(2, bw / 2).toFixed(1)}"><title>${esc(name)}, ${clock(i * step)}: ${v}% of attention</title></rect>` : '';
+      }).join('');
+      const avg = Math.round(a[k].reduce((t, v) => t + v, 0) / n);
+      const first = a[k].findIndex(v => v > 0);
+      return `<div class="eng-row">
+        <div class="eng-k"><b>${esc(name)}</b><span>${avg}% on average${first > 0 ? `, from ${clock(first * step)}` : ''}</span></div>
+        <svg class="eng-strip" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(name)}: share of attention over the video"><line x1="0" y1="${H - 0.5}" x2="${W}" y2="${H - 0.5}"/>${bars}</svg>
+      </div>`;
+    };
+    const end = n * step;
+    return `<section class="bs2-sec eng-att">
+      <h3 class="cv-h2">Attention, second by second <span class="cv-h2-note">Share of predicted attention on each, through the video</span></h3>
+      ${rows.map(([k, name]) => strip(k, name)).join('')}
+      <div class="eng-axis"><span></span><div><span>0:00</span><span>${clock(end / 2)}</span><span>${clock(end)}</span></div></div>
+    </section>`;
+  }
+
+  function takeawayHTML(p) {
+    const s = p.summary;
+    if (!s || !s.takeaway) return '';
+    return `<section class="bs2-sec eng-take">
+      <h3 class="cv-h2">What people take away</h3>
+      <p class="bs2-keep">${esc(s.takeaway)}</p>
+      ${p.keyMessage ? `<div class="bs2-note">The key message was: ${esc(p.keyMessage)}</div>` : ''}
+      ${s.feeling ? `<div class="bs2-note">The feeling it leaves: ${esc(s.feeling)}</div>` : ''}
+    </section>`;
+  }
 
   // The pieces of a scored summary, built once and laid out by either report.
   function summaryParts(s, opts = {}) {
@@ -159,7 +209,7 @@
     const messageHint = noMessage ? `<div class="bs-sec-hint">${opts.kind === 'pretest'
       ? 'Strategic Fit needs a key message. Add one when you run the next pre-test.'
       : 'Strategic Fit needs a key message, which added creatives do not have.'}</div>` : '';
-    const media = `<section class="bs-sec bs-media" data-job="${esc(opts.jobId || '')}" data-video="${opts.kind === 'pretest' ? '1' : ''}">
+    const media = `<section class="bs-sec bs-media" data-job="${esc(opts.jobId || '')}" data-video="${opts.kind === 'pretest' ? '1' : ''}" data-shape="${esc((s.facts && s.facts.shape) || '')}">
         <h4 class="bs-h">Where attention goes</h4>
         <div class="bs-media-body"><div class="bs-media-sk" aria-busy="true"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
       </section>`;
@@ -260,7 +310,9 @@
     const helps = st.helps || [];
     const works = parts ? parts.works.map(k => k.name) : [];
     const seen = new Set();
-    const keep = [...helps, ...works].filter(k => { const n = String(k).toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true; });
+    const kept = [...helps, ...works].filter(k => { const n = String(k).toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true; });
+    // The first ten; the rest are in "All checks".
+    const keep = kept.length > 10 ? [...kept.slice(0, 10), `${kept.length - 10} more`] : kept;
     const stageCards = lensHTML(l, { kind: 'pretest', inReport: true, part: 'funnel' });
     const fold = (title, hint, body) => body ? `<details class="org-details cv-fold"><summary class="org-summary">${title}${hint ? ` <span class="org-hint">${hint}</span>` : ''}</summary><div class="org-content">${body}</div></details>` : '';
 
@@ -283,7 +335,11 @@
       ${keep.length ? `<section class="bs2-sec"><h3 class="cv-h2">What already works</h3>
         <p class="bs2-keep">${keep.map(esc).join(', ')}</p></section>` : ''}
 
+      ${takeawayHTML(p)}
+
       ${parts ? parts.media : ''}
+
+      ${attentionHTML(s)}
 
       ${lensHTML(l, { kind: 'pretest', inReport: true, part: 'sound' })}
 
@@ -301,7 +357,7 @@
     const finishing = p.status === 'succeeded';
     return `<div class="bs-wait" role="status">
       <span class="bs-status is-running"><i></i>${finishing ? 'Finishing the report' : 'Scoring'}</span>
-      <div class="bs-wait-title">${finishing ? 'Almost there' : 'About 5 minutes'}</div>
+      <div class="bs-wait-title">${finishing ? 'Almost there' : p.quick ? 'About 2 minutes' : 'About 5 minutes'}</div>
       <p>The full report appears here in one go when it is ready${p.objective ? `, scored for ${esc(p.objective.toLowerCase())}` : ''}. Nothing is shown before then, so the numbers you see are final.</p>
     </div>`;
   }
@@ -325,8 +381,8 @@
         return;
       }
       body.innerHTML = `
-        ${m.heatmovie && sec.dataset.video ? `<video class="bs-video" src="${esc(m.heatmovie)}" controls preload="none" playsinline></video>
-          <div class="bs-cap">Attention heatmap over the whole video. Red is where most people look.</div>` : ''}
+        ${m.heatmovie && sec.dataset.video ? `<video class="bs-video${m.own && /Vertical|Portrait/.test(sec.dataset.shape || '') ? ' is-tall' : ''}" src="${esc(m.heatmovie)}" controls preload="${m.own ? 'metadata' : 'none'}" playsinline${m.own && (m.stills || [])[0] ? ` poster="${esc(m.stills[0].url)}"` : ''}></video>
+          <div class="bs-cap">${m.own ? 'Predicted attention over the whole video. Red is where most people are likely to look.' : 'Attention heatmap over the whole video. Red is where most people look.'}</div>` : ''}
         ${(m.stills || []).length ? `<div class="bs-stills">${m.stills.map((x, i) => `
           <figure><img data-k="still${i}" src="${esc(x.url)}" alt="${esc(x.label)} heatmap" loading="lazy"
             onerror="this.closest('figure').remove()"><figcaption>${esc(x.label)}</figcaption></figure>`).join('')}</div>` : ''}
@@ -838,7 +894,8 @@
     if (!page || !d) return;
     const s = d.settings || {};
     const list = d.pretests || [];
-    const brandReady = d.brand && d.brand.businessGroup && d.brand.category;
+    // The in-house engine needs no business group or category.
+    const brandReady = s.ownEngine || (d.brand && d.brand.businessGroup && d.brand.category);
 
     const warn = !s.configured
       ? '<div class="bs-banner">Pre-testing is not connected on this server yet. Pre-tests will work once the API keys are added.</div>'
@@ -864,7 +921,7 @@
       const sub = p.status === 'failed' && p.error ? `<span class="bs2-sub rw-poor">${esc(p.error)}</span>`
         : `<span class="bs2-sub">${esc([p.contentOrigin === 'Creator' ? 'Others Say' : 'Brand Say', p.requestedBy].filter(Boolean).join(' · '))}</span>`;
       const status = p.status === 'succeeded' && p.lensPending ? '<span class="bs2-st is-live">Finishing</span>'
-        : RUNNING.has(p.status) ? `<span class="bs2-st is-live">${esc(STATUS[p.status])}</span><span class="bs2-sub">About 5 minutes</span>`
+        : RUNNING.has(p.status) ? `<span class="bs2-st is-live">${esc(STATUS[p.status])}</span><span class="bs2-sub">${p.quick ? 'About 2 minutes' : 'About 5 minutes'}</span>`
         : p.status === 'failed' && !open ? '<span class="bs2-st rw-poor">Did not finish</span>'
         : p.status === 'expired' ? '<span class="bs2-st rw-none">Report deleted</span>'
         : open ? `<span class="bs2-st rw-good">Ready</span><span class="bs2-sub">${esc(timeLeft(p.expiresAt))}</span>`
@@ -1034,7 +1091,13 @@
     fillSelect($('bs-category'), b.category ? cats : [['', 'Choose a category'], ...cats], b.category || '');
     const camps = (typeof CAMPAIGNS !== 'undefined' && CAMPAIGNS) || [];
     $('bs-campaigns').innerHTML = camps.map(c => `<option value="${esc(c)}">`).join('');
-    $('bs-form-desc').textContent = `For ${b.name || 'this brand'}. Scores the video against its objective. Usually ready in about 5 minutes.`;
+    // With the in-house engine there are no fixed lists to choose from, and
+    // it reads Sinhala, Tamil and English alike.
+    for (const id of ['bs-business-group', 'bs-category', 'bs-language']) {
+      const row = $(id) && $(id).closest('.bs-field');
+      if (row) row.hidden = !!s.ownEngine;
+    }
+    $('bs-form-desc').textContent = `For ${b.name || 'this brand'}. Scores the video against its objective. Usually ready in about ${s.ownEngine ? 2 : 5} minutes.`;
     $('bsPretestModal').style.display = 'flex';
     if (typeof enhanceSelectsIn === 'function') enhanceSelectsIn('bsPretestModal');
     if (typeof repaintFilterDropdowns === 'function') repaintFilterDropdowns();
@@ -1192,7 +1255,8 @@
     if (!$('bs-objective').value) { setError('Choose an objective: what this video is for.'); return; }
     const words = $('bs-key-message').value.trim().split(/\s+/).filter(Boolean).length;
     if (words > 50) { setError(`The key message is ${words} words. Keep it to 50 or fewer.`); return; }
-    if (!$('bs-business-group').value || !$('bs-category').value) { setError('Choose a business group and category.'); return; }
+    const own = !!(state.data && state.data.settings && state.data.settings.ownEngine);
+    if (!own && (!$('bs-business-group').value || !$('bs-category').value)) { setError('Choose a business group and category.'); return; }
     if (isYouTube($('bs-channel').value) && !$('bs-cta-overlay').value) {
       setError('Say whether the video uses YouTube\'s call-to-action overlay.'); return;
     }

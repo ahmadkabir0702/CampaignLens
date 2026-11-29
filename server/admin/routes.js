@@ -115,6 +115,7 @@ module.exports = function mountAdmin(app) {
                       ${cols.has('agency_key') ? 'u.agency_key' : 'null::text as agency_key'},
                       ${cols.has('must_change_password') ? 'u.must_change_password' : 'false as must_change_password'},
                       ${flagCols.map(([, c]) => `u.${c}`).join(', ') || 'null as none'},
+                      ${cols.has('use_own_pretest') ? 'u.use_own_pretest' : 'false as use_own_pretest'},
                       coalesce(v.brands, '{}') as brands
                  from app_users u left join v_user_access v using (username)
                 order by u.is_active desc, u.org nulls last, u.username`),
@@ -126,6 +127,8 @@ module.exports = function mountAdmin(app) {
         orgs: ORGS,
         roles: Object.keys(ROLES),
         sections: Object.keys(FLAGS),
+        // The in-house pre-test engine can be offered once migration 049 has run.
+        ownPretestReady: cols.has('use_own_pretest'),
         brands: brands.rows,
         agencies: agencies.rows,
         logins: users.rows.map((u) => ({
@@ -135,6 +138,8 @@ module.exports = function mountAdmin(app) {
           // The media head sees every brand whatever is stored.
           brands: u.role === 'media_head' ? brands.rows.filter((b) => b.is_active).map((b) => b.brand_id) : u.brands,
           sections: Object.fromEntries(Object.entries(FLAGS).map(([k, c]) => [k, u[c] !== false])),
+          // Off unless switched on: this account's pre-tests are scored in-house.
+          own_pretest: u.use_own_pretest === true,
         })),
       });
     } catch (err) { sendError(res, 'admin', err); }
@@ -170,6 +175,7 @@ module.exports = function mountAdmin(app) {
 
       const skip = new Set(['username', 'display_name', 'password_hash', 'must_change_password', 'email', 'role', 'org',
         'agency_key', 'agency_id', 'brands', 'last_login_at', 'password_changed_at', 'created_at', 'updated_at', 'is_active',
+        'use_own_pretest',
         ...Object.values(FLAGS)]);
       const copy = (await columns())
         .filter((c) => !skip.has(c.column_name) && !String(c.column_default || '').includes('(')
@@ -182,14 +188,15 @@ module.exports = function mountAdmin(app) {
         `insert into app_users (username, display_name, password_hash, must_change_password, is_active${copy.length ? ', ' + copy.join(', ') : ''})
          select $1, $2, $3, true, true${copy.length ? ', ' + copy.join(', ') : ''} from app_users where username = $4`,
         [username, display, hash, fallback[0].username]);
-      await applyAccess(username, { org, role: ROLES[b.role], agencyKey, brands, sections: flagsFor(org, b.sections) });
+      await applyAccess(username, { org, role: ROLES[b.role], agencyKey, brands, sections: flagsFor(org, b.sections),
+        ownPretest: b.own_pretest === true });
       await audit(req, 'add login', username, { org, role: b.role, brands, agency: agencyKey });
       console.log(`[admin] ${req.session.user} added login ${username}`);
       res.json({ username, temp_password: pw });
     } catch (err) { sendError(res, 'admin', err); }
   });
 
-  async function applyAccess(username, { org, role, agencyKey, brands, sections, active, display }) {
+  async function applyAccess(username, { org, role, agencyKey, brands, sections, active, display, ownPretest }) {
     const cols = new Set((await columns()).map((c) => c.column_name));
     const sets = [], params = [username];
     const add = (col, val) => { if (cols.has(col)) { params.push(val); sets.push(`${col} = $${params.length}`); } };
@@ -199,6 +206,7 @@ module.exports = function mountAdmin(app) {
     if (active !== undefined) add('is_active', active);
     if (display !== undefined) add('display_name', display);
     if (sections) for (const [k, c] of Object.entries(FLAGS)) add(c, !!sections[k]);
+    if (ownPretest !== undefined) add('use_own_pretest', ownPretest === true);
     if (sets.length) await query(`update app_users set ${sets.join(', ')} where username = $1`, params);
     if (brands) await query(`select set_user_brands($1, $2::text[])`, [username, brands]);
   }
@@ -226,6 +234,7 @@ module.exports = function mountAdmin(app) {
       if (b.agency_id !== undefined) change.agencyKey = org === 'agency' ? await agencyKeyFor(b.agency_id) : null;
       if (b.brands !== undefined) change.brands = await validBrands(b.brands);
       if (b.sections !== undefined) change.sections = flagsFor(org, b.sections);
+      if (b.own_pretest !== undefined) change.ownPretest = b.own_pretest === true;
       if (b.is_active !== undefined) {
         if (self && b.is_active === false) throw new HttpError(400, 'You cannot switch off your own login.');
         change.active = b.is_active === true;
