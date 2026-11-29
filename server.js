@@ -123,6 +123,8 @@ app.use(SEC.sameOrigin({ exempt: TOKEN_ROUTE }));
 function requireAuth(req, res, next) {
   if (req.path === '/login' || req.path === '/logout' || req.path === '/api/health') return next();
   if (req.path.startsWith('/img/') || req.path.startsWith('/fonts/')) return next();
+  // Reached through the company web filter's warning page (public/js/netguard.js).
+  if (req.path === '/net-ok.html') return next();
   if (req.path === '/api/chat/warm') return next();
   // Share of voice runs, started by n8n. Protected by x-sov-token
   // (server/sov/automation.js), not by a login session.
