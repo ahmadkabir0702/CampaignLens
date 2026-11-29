@@ -181,6 +181,9 @@
       <div class="ad-chips">${brandChips}</div>
       <div class="ad-label">Sections ${agency ? '<span class="ad-muted">agencies get the Creative Hub, Pre-tests and Repurposing only</span>' : ''}</div>
       <div class="ad-chips">${sectionChips}</div>
+      ${S.data.ownPretestReady ? `<div class="ad-label">Trial <span class="ad-muted">off for everyone unless switched on here</span></div>
+      <div class="ad-chips"><button type="button" class="ad-chip${d.own_pretest ? ' on' : ''}" title="Pre-tests this login runs are scored by Campaign Lens itself"
+        onclick="Admin.set('own_pretest', ${d.own_pretest ? 'false' : 'true'}, true)">In-house pre-test engine</button></div>` : ''}
       <div class="ad-problem" id="ad-problem" hidden></div>
       <div class="ad-acts">
         <button class="btn-primary" data-press onclick="Admin.save()">${isNew ? 'Add login' : 'Save changes'}</button>
@@ -238,7 +241,7 @@
     if (d.org === 'agency' && !d.agency_id) return problem('Choose the agency.');
     if (d.role !== 'media_head' && !d.brands.length) return problem('Give the login at least one brand.');
     const body = { display_name: d.display_name, org: d.org, role: roleKey(d.role), agency_id: d.org === 'agency' ? d.agency_id : null,
-      brands: d.brands, sections: d.sections };
+      brands: d.brands, sections: d.sections, own_pretest: d.own_pretest === true };
     try {
       if (d.isNew) {
         const r = await api('POST', '/api/admin/logins', { ...body, username: d.username });

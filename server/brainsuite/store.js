@@ -114,6 +114,8 @@ async function pretestsStartedToday() {
   const { rows } = await query(
     `select count(*)::int as n from brainsuite_jobs
       where kind = 'pretest'
+        -- in-house pre-tests use none of the scoring service's quota
+        and coalesce(to_jsonb(brainsuite_jobs) ->> 'engine', '') <> 'lens'
         and started_at >= (date_trunc('day', now() at time zone '${TZ}') at time zone '${TZ}')`);
   return rows[0].n;
 }
@@ -162,6 +164,7 @@ async function listPretests(brandId, limit = 100) {
             -- through to_jsonb so the list still loads before migration 048 has run
             to_jsonb(j) ->> 'objective' as objective,
             to_jsonb(j) ->> 'upload_key' as upload_key,
+            to_jsonb(j) ->> 'engine' as engine,
             coalesce(u.display_name, j.requested_by) as requested_by_name,
             r.total_score, r.total_rating
        from brainsuite_jobs j
@@ -211,8 +214,11 @@ async function failStuckUploads() {
   const { rows } = await query(
     `update brainsuite_jobs set status = 'failed', started_at = null, completed_at = now(),
             error = 'The video was not processed. Run it again.'
-      where kind = 'pretest' and status = 'queued' and upload_key is not null
+      where kind = 'pretest' and upload_key is not null
         and bs_uploaded_at is null and started_at < now() - interval '2 hours'
+        -- an in-house pre-test is 'analysing' while the worker has it
+        and (status = 'queued'
+             or (status = 'analysing' and to_jsonb(brainsuite_jobs) ->> 'engine' = 'lens'))
       returning id`);
   return rows.length;
 }

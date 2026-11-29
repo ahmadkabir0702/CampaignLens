@@ -24,6 +24,7 @@ const store = require('./store');
 const service = require('./service');
 const lensStore = require('../lens/store');
 const frames = require('./frames');
+const engineStore = require('../engine/store');
 const { BUSINESS_GROUPS, CATEGORIES, LANGUAGES, CHANNELS } = require('./briefing');
 
 const { HttpError } = service;
@@ -77,6 +78,8 @@ function publicRow(row, result) {
     campaign: (row.briefing && row.briefing.projectName) || null,
     // What the person said the video is for. Null on older pre-tests.
     objective: row.objective || null,
+    // Scored in-house (about a minute or two) or by the scoring service (about five).
+    quick: row.engine === 'lens',
     contentOrigin: row.briefing && row.briefing.contentOrigin,
     keyMessage: row.briefing && row.briefing.intendedMessages ? row.briefing.intendedMessages[0] : null,
     ctaOverlay: row.briefing && row.briefing.platformCTAOverlay
@@ -121,13 +124,14 @@ module.exports = function mountBrainsuite(app) {
   app.get('/api/pretests', async (req, res) => {
     try {
       const brandId = resolveBrand(req);
-      const [rows, brand] = await Promise.all([store.listPretests(brandId), store.brandInfo(brandId)]);
+      const [rows, brand, ownEngine] = await Promise.all([
+        store.listPretests(brandId), store.brandInfo(brandId), engineStore.onFor(req.session.user)]);
       res.json({
         brand: brand ? {
           id: brand.brand_id, name: brand.name,
           businessGroup: brand.bs_business_group, category: brand.bs_category, language: brand.bs_language,
         } : null,
-        settings: { ...service.settings(), businessGroups: BUSINESS_GROUPS, categories: CATEGORIES, languages: LANGUAGES },
+        settings: { ...service.settings({ ownEngine }), businessGroups: BUSINESS_GROUPS, categories: CATEGORIES, languages: LANGUAGES },
         me: req.session.user,
         isInternal: !!req.session.isInternal,
         pretests: rows.map(r => ({ ...publicRow(r), canManage: canManage(req, r) })),
@@ -232,9 +236,38 @@ module.exports = function mountBrainsuite(app) {
     if (!row) throw new HttpError(404, 'Test not found.');
     assertBrandAllowed(req.session, row.brand_id);
     if (row.status !== 'succeeded') throw new HttpError(409, 'This test has no report.');
+    if (row.engine === 'lens') return row;
     if (!row.bs_job_id && row.reused_from) row = (await store.getJob(row.reused_from)) || row;
     if (!row.bs_job_id) throw new HttpError(404, 'No images for this test.');
     return row;
+  }
+
+  // In-house tests keep their own heatmaps (lens_media), so nothing is
+  // fetched from outside. The video answers range requests: phones will not
+  // play one that does not.
+  const ownUrl = (row, k) => `/api/pretest-scores/jobs/${encodeURIComponent(row.id)}/media/file?k=${k}`;
+  async function ownMedia(row) {
+    const items = await engineStore.listMedia(row.id);
+    const stills = items.filter(m => /^still\d$/.test(m.k)).map(m => ({ id: m.k, label: m.label || 'Heatmap', url: ownUrl(row, m.k) }));
+    const movie = items.find(m => m.k === 'heatmovie');
+    return { own: true, montage: null, stills, heatmovie: movie ? ownUrl(row, 'heatmovie') : null, gone: !items.length };
+  }
+  async function sendOwnFile(req, res, row, k) {
+    const m = await engineStore.getMedia(row.id, k);
+    if (!m) throw new HttpError(404, 'Image not available.');
+    const buf = m.data;
+    res.set({ 'Content-Type': m.mime, 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes' });
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+    if (range && (range[1] || range[2])) {
+      let start = range[1] ? Number(range[1]) : Math.max(0, buf.length - Number(range[2]));
+      let end = range[1] && range[2] ? Number(range[2]) : buf.length - 1;
+      end = Math.min(end, buf.length - 1);
+      if (!(start <= end)) return res.status(416).set('Content-Range', `bytes */${buf.length}`).end();
+      res.status(206).set({ 'Content-Range': `bytes ${start}-${end}/${buf.length}`, 'Content-Length': end - start + 1 });
+      return res.end(buf.subarray(start, end + 1));
+    }
+    res.set('Content-Length', buf.length);
+    res.end(buf);
   }
 
   // Links that ran out (or a cache older than the link) get one fresh try.
@@ -250,6 +283,11 @@ module.exports = function mountBrainsuite(app) {
   app.get('/api/pretest-scores/jobs/:id/media/frames', async (req, res) => {
     try {
       const row = await mediaRow(req);
+      if (row.engine === 'lens') {
+        const items = (await engineStore.listMedia(row.id)).filter(m => /^frame\d$/.test(m.k));
+        const last = items.length ? Number(items[items.length - 1].t) : null;
+        return res.json({ duration: last == null ? null : Number((last * 12 / 11).toFixed(1)), frames: items.map(m => ({ k: m.k, t: Number(m.t) })) });
+      }
       const out = await withFreshLinks(row, async (m) => {
         if (!m.heatmovie || !/^https:\/\//i.test(m.heatmovie)) return { duration: null, frames: [] };
         const f = await frames.heatFrames(row.bs_job_id, m.heatmovie);
@@ -265,8 +303,10 @@ module.exports = function mountBrainsuite(app) {
   app.get('/api/pretest-scores/jobs/:id/media/file', async (req, res) => {
     try {
       const k = String(req.query.k || '');
-      if (!/^(montage|still[0-9]|frame[0-9])$/.test(k)) throw new HttpError(400, 'Unknown image.');
+      if (!/^(montage|still[0-9]|frame[0-9]|heatmovie)$/.test(k)) throw new HttpError(400, 'Unknown image.');
       const row = await mediaRow(req);
+      if (row.engine === 'lens') return await sendOwnFile(req, res, row, k);
+      if (k === 'heatmovie') throw new HttpError(400, 'Unknown image.');
       const img = await withFreshLinks(row, async (m) => {
         if (k.startsWith('frame')) {
           if (!m.heatmovie || !/^https:\/\//i.test(m.heatmovie)) throw new HttpError(404, 'No heatmap video.');
@@ -296,6 +336,7 @@ module.exports = function mountBrainsuite(app) {
       if (!row) throw new HttpError(404, 'Test not found.');
       assertBrandAllowed(req.session, row.brand_id);
       if (row.status !== 'succeeded') throw new HttpError(409, 'This test has no report.');
+      if (row.engine === 'lens') return res.json(await ownMedia(row));
       // A reused score points at the test that actually ran.
       if (!row.bs_job_id && row.reused_from) row = (await store.getJob(row.reused_from)) || row;
       if (!row.bs_job_id) return res.json({ montage: null, stills: [], heatmovie: null, gone: true });
