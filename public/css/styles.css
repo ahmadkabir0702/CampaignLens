@@ -9,7 +9,7 @@
    that float (panels, menus) and for hover.
    ===================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap');
+@import url('/fonts/onest.css');
 
 :root{
   /* The primary colour. --navy is its old name and is kept as an alias,
@@ -2137,3 +2137,15 @@ select:focus,.search-input:focus,.modal-input:focus{outline:none;border-color:va
 .lk-note{margin-top:14px;font-size:12.5px;line-height:18px;color:var(--ink-500)}
 .modal-input.lk-locked{background:var(--canvas-2);color:var(--ink-500);cursor:not-allowed}
 #lk-reason-row{margin-top:4px}
+
+/* ---------- Network filter banner (netguard.js) ------------------------- */
+.net-banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:400;display:none;align-items:center;gap:12px;
+  max-width:min(720px,calc(100vw - 24px));padding:10px 12px 10px 16px;background:var(--white);border-radius:var(--r-card);
+  box-shadow:var(--shadow-pop);border-left:3px solid var(--warn);font:400 13.5px/19px var(--font);color:var(--ink-700)}
+.net-banner.is-on{display:flex}
+.net-msg{flex:1}
+.net-btn{height:32px;padding:0 14px;border:1px solid var(--primary);border-radius:var(--r-btn);background:var(--white);color:var(--primary);
+  font:500 13px/1 var(--font);cursor:pointer;white-space:nowrap}
+.net-btn:hover{background:var(--sel)}
+.net-link{border:0;background:none;color:var(--ink-500);font:500 12.5px/1 var(--font);cursor:pointer;white-space:nowrap}
+@media (max-width:640px){.net-banner{flex-wrap:wrap}}
