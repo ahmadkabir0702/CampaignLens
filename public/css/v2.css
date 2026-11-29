@@ -883,3 +883,31 @@ button.cr2-tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px
 .sk-row{pointer-events:none}
 .sk-row .hr-img{background:#EEF0F2}
 .orgval-dim-fill{background:var(--primary)!important}
+
+/* ---------- Brand menu and the chosen brand -------------------------- */
+/* The sidebar's white name was leaking into the white menu. */
+#brand-switcher-ui .dd-menu .dd-brand-name{color:var(--ink-900)!important}
+/* In the menu: the logo straight on the menu, no tile, then the name. */
+.dd-menu-brand{max-height:min(70vh,560px);overflow-y:auto;padding:8px!important;border-radius:14px!important}
+.dd-menu-brand .dd-item-brand{height:44px;padding:0 10px;gap:12px;border-radius:9px}
+.dd-menu-brand .dd-item-brand:hover,.dd-menu-brand .dd-item-brand:focus-visible{background:#F6F7F8}
+.dd-menu-brand .dd-item-brand.on{background:#F1F3F5}
+.dd-menu-brand .dd-item-brand.on .dd-brand-name{font-weight:600}
+.dd-menu-brand .dd-mark{width:44px;height:28px;border-radius:0;background:none;overflow:visible}
+.dd-menu-brand .dd-mark-mono{width:28px;height:28px;border-radius:8px;background:var(--navy);margin:0 8px}
+.dd-menu-brand .dd-item-brand .dd-brand-name{font-size:14px}
+.dd-find{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;margin-bottom:4px;border-radius:10px;background:#F6F7F8;position:sticky;top:-8px;z-index:1}
+.dd-find svg{width:15px;height:15px;fill:none;stroke:var(--rw-none);stroke-width:2;stroke-linecap:round;flex:none}
+.dd-find input{flex:1;min-width:0;border:0;background:none;font:400 13.5px var(--font);color:var(--ink-900);outline:none;height:100%}
+.dd-find:focus-within{box-shadow:0 0 0 2px var(--primary)}
+.dd-item-brand[hidden]{display:none!important}
+/* In the dark sidebar: the logo keeps its colours on a soft grey tile. */
+#brand-switcher-ui .dd-brand-btn > .dd-mark{width:36px;height:36px;border-radius:10px;background:#E9EEF1;padding:5px;box-sizing:border-box}
+#brand-switcher-ui .dd-brand-btn{height:56px!important;border-radius:12px!important;padding:0 12px 0 10px!important;gap:12px}
+#brand-switcher-ui .dd-brand-btn .dd-brand-name{font-weight:600;font-size:14.5px}
+.sb-brand .cl-mark{width:26px;height:26px}
+#brand-switcher-ui .dd-menu-brand{left:0!important;right:auto!important;width:100%!important;min-width:0!important;max-width:none!important}
+.dd-menu-brand .dd-item-brand{display:flex!important;align-items:center!important;width:100%}
+.dd-menu-brand .dd-item-brand .dd-mark{align-self:center}
+.dd-find input,.dd-find input:focus,.dd-find input:hover{border:0!important;box-shadow:none!important;padding:0!important;background:none!important;height:38px!important;outline:none!important}
+.dd-menu-brand .dd-mark img{width:44px!important;height:28px!important;object-fit:contain;object-position:center}

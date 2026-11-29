@@ -147,7 +147,10 @@
           </span>${CHEV}
         </button>
         <div class="dd-menu dd-menu-brand" role="listbox">
-          <div class="dd-cap">Switch brand</div>
+          ${brands.length > 8
+            ? `<label class="dd-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input type="text" placeholder="Find a brand" aria-label="Find a brand" autocomplete="off"></label>`
+            : '<div class="dd-cap">Switch brand</div>'}
           ${brands.map(b => `
             <button type="button" class="dd-item dd-item-brand${b.brand_id === cur.brand_id ? ' on' : ''}"
                     role="option" aria-selected="${b.brand_id === cur.brand_id}" data-id="${esc(b.brand_id)}">
@@ -165,7 +168,30 @@
       const open = dd.classList.contains('open');
       closeAll(dd); dd.classList.toggle('open', !open);
       btn.setAttribute('aria-expanded', String(!open));
+      const find = dd.querySelector('.dd-find input');
+      if (find && !open) { find.value = ''; filterBrands(''); setTimeout(() => find.focus({ preventScroll: true }), 30); }
     });
+
+    // Long brand lists get a search at the top. Items that do not match
+    // are hidden, which the arrow keys already skip.
+    const findInput = dd.querySelector('.dd-find input');
+    function filterBrands(q) {
+      q = q.trim().toLowerCase();
+      host.querySelectorAll('.dd-item-brand').forEach(x => {
+        x.hidden = !!q && !x.querySelector('.dd-brand-name').textContent.toLowerCase().includes(q);
+      });
+    }
+    if (findInput) {
+      findInput.addEventListener('click', e => e.stopPropagation());
+      findInput.addEventListener('input', () => filterBrands(findInput.value));
+      findInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const first = host.querySelector('.dd-item-brand:not([hidden])');
+          if (first) first.click();
+        }
+      });
+    }
 
     host.querySelectorAll('.dd-item-brand').forEach(it => {
       it.addEventListener('click', ev => {
