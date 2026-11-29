@@ -983,3 +983,44 @@ button.cr2-tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px
 @media (max-width:760px){#bsReportModal .bs-report-box .cm-body.bs2-body{padding:20px 16px 28px!important}}
 .bs2-report .bs-dot,.bs2-folds .lens-sec > .bs-h{display:none}
 .bs2-report .bs-fix-head{gap:10px}
+
+/* ── Top bar: Ask Lens and the Activity bell, at the top of every page ── */
+.cl-dock{display:none!important}
+.tbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);
+  border-bottom:1px solid transparent;transition:border-color .2s ease}
+.tbar.is-stuck{border-bottom-color:var(--rule)}
+.tbar-in{max-width:1560px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;gap:12px}
+.tbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tbar-ask{flex:1;min-width:0;max-width:640px;height:46px;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;
+  background:#F1F5F7;border:1px solid #E1E8EC;border-radius:14px;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.tbar-ask[hidden]{display:none}
+.tbar-ask:hover{border-color:#C9D7DE}
+.tbar-ask:focus-within{background:#fff;border-color:#0F6E8C;box-shadow:0 0 0 3px rgba(15,110,140,.14)}
+.tbar-ask-mark{flex:none;width:24px;height:24px;color:#0F6E8C;display:grid;place-items:center}
+.tbar-ask-mark .al-mark{width:24px;height:24px}
+.tbar-ask:focus-within .al-mark .al-mark-turn{transform:rotate(60deg)}
+.tbar-ask-input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;font:400 15px var(--font);color:var(--ink-900)}
+.tbar-ask-input::placeholder{color:#5E6470}
+.tbar-key{flex:none;min-width:22px;height:22px;padding:0 6px;border-radius:6px;border:1px solid #D5DEE3;background:#fff;
+  font:500 12px/20px var(--font);color:#5E6470;text-align:center}
+.tbar-ask:focus-within .tbar-key{display:none}
+.tbar-ask-go{flex:none;height:34px;padding:0 16px;border:0;border-radius:10px;background:#0F6E8C;color:#fff;font:600 14px var(--font);cursor:pointer}
+.tbar-ask-go:hover{background:#0C5E78}
+.tbar .act-bell{width:46px;height:46px;border-radius:14px;box-shadow:none;border:1px solid #E1E8EC;background:#fff}
+.tbar .act-bell:hover{border-color:#C9D7DE;box-shadow:none}
+.tbar .act-bell.is-on{background:#E8F3F7;border-color:#0F6E8C}
+.tbar .act-bell .dock-tip{right:auto;left:50%;top:calc(100% + 8px);translate:-50% 0;transform:translateY(-4px)}
+.tbar .act-bell:hover .dock-tip,.tbar .act-bell:focus-visible .dock-tip{transform:none}
+.tbar .act-ring{border-radius:16px}
+.tbar ~ .content{padding-top:10px}
+.act,body:has(.dock-ask) .act,body.al-open .act{bottom:auto}
+@media (max-width:640px){
+  .tbar-in{padding:10px 16px}
+  .tbar-key{display:none}
+  .tbar-ask-go{padding:0 12px}
+  .tbar-ask-input{font-size:14px}
+  .tbar-ask,.tbar .act-bell{height:42px}
+  .tbar .act-bell{width:42px}
+  .act,body:has(.dock-ask) .act{left:12px!important;right:12px!important}
+}
+@media print{.tbar{display:none!important}}
