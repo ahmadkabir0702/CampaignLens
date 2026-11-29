@@ -9,6 +9,7 @@
   <script src="/vendor/chart-4.4.1.umd.js"></script>
   <link rel="stylesheet" href="/css/chat-panel.css">
   <link rel="stylesheet" href="/css/pretest.css">
+  <link rel="stylesheet" href="/css/activity.css">
   <link rel="stylesheet" href="/css/sov.css">
   <link rel="stylesheet" href="/css/signoff.css">
   <link rel="stylesheet" href="/css/repurpose.css">
@@ -387,6 +388,7 @@
 
     <div class="topbar-right sb-foot">
       <button class="btn-primary" data-press onclick="openAddCreativeModal()">Add creative</button>
+      <button class="btn-outline act-nav" data-press onclick="Activity.toggle()" aria-label="Activity: jobs in progress">Activity <span id="act-nav-count" class="act-nav-count" hidden></span></button>
       <button class="masthead-signout" onclick="window.location='/logout'">Sign out</button>
     </div>
   </aside>
@@ -679,6 +681,7 @@ window.addEventListener('load', () => setTimeout(syncFilterPills, 400));
   <script src="/js/admin.js"></script>
   <script src="/js/campaigns.js"></script>
   <script src="/js/dropdowns.js"></script>
+  <script src="/js/activity.js"></script>
   <script src="/js/pretest.js"></script>
   <script src="/js/sov.js"></script>
   <script src="/js/markers.js"></script>
