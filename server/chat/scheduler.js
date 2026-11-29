@@ -32,6 +32,24 @@ const RETRY_MS = 60 * 60 * 1000;
 
 function pool() { return require('../../db'); }
 
+/**
+ * The demo brand (server/demo/demo_seed.sql) counts every date back from
+ * today, so it is loaded again each night to keep "running now" and "last
+ * week" true. Does nothing on a database without the demo.
+ */
+async function refreshDemo() {
+  try {
+    const { query } = require('../../db');
+    const { rows } = await query(`select to_regproc('public.demo_seed') is not null as there`);
+    if (rows[0] && rows[0].there) {
+      await query('select public.demo_seed()');
+      console.log('[nightly] demo brand reloaded');
+    }
+  } catch (e) {
+    console.warn('[nightly] demo brand not reloaded:', e.message);
+  }
+}
+
 async function ensureTable() {
   await pool().query(`create table if not exists app_jobs (
       name        text primary key,
@@ -85,6 +103,7 @@ async function runNow(reason = 'scheduled') {
     const { generateAll } = require('./insights');
     const { prewarmAll } = require('./prewarm');
     const { recordChanges } = require('../fatigue');
+    await refreshDemo();
     const snaps = await warmAll({ quiet: true });
     const cards = await generateAll({ quiet: true });
     await prewarmAll({ quiet: true }); // off unless ASK_LENS_PREWARM=1
