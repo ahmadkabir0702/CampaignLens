@@ -836,58 +836,84 @@
       : !brandReady ? `<div class="bs-banner">${esc(d.brand ? d.brand.name : 'This brand')} has no pre-test category yet. You can still choose one in the form.</div>` : '';
 
     const dash = '<span class="bs-quiet">–</span>';
-    const rows = list.map(p => {
+    // Tabs: what is ready to open, what is still scoring, everything.
+    const isReady = p => !isWaiting(p) && (p.status === 'succeeded' || (p.status === 'failed' && !!(p.lens && p.lens.status === 'succeeded')));
+    const counts = { ready: list.filter(isReady).length, scoring: list.filter(isWaiting).length, all: list.length };
+    if (!state.tab) state.tab = counts.ready ? 'ready' : 'all';
+    const shown = state.tab === 'ready' ? list.filter(isReady) : state.tab === 'scoring' ? list.filter(isWaiting) : list;
+    const TAB = { ready: 'Ready', scoring: 'Scoring', all: 'All' };
+
+    const rows = shown.map(p => {
       const lensDone = !!(p.lens && p.lens.status === 'succeeded');
-      // A report opens only once it is final: no half report while the
-      // scored checks or the video analysis are still on their way.
-      const open = !isWaiting(p) && (p.status === 'succeeded' || (p.status === 'failed' && lensDone));
-      // The headline number is the score for the objective. A report with
-      // no objective score (run before this, or on a server without storage)
-      // keeps the overall score.
+      const open = isReady(p);
       const fit = open && lensDone && p.lens.fit != null ? p.lens.fit : null;
-      const score = fit != null
-        ? `<span class="bs-score t-${ragTone(ragOf(fit))}" title="Score for ${esc(String(p.lens.builtFor || 'the objective').toLowerCase())}, out of 100">${esc(fit)}</span>`
-        : open && p.totalScore != null
-          ? `<span class="bs-score t-${tone(p.totalRating)}" title="Overall quality check, out of 100">${Math.round(p.totalScore)}</span>` : dash;
-      const objective = p.objective ? esc(p.objective)
-        : open && lensDone && p.lens.builtFor ? `${esc(p.lens.builtFor)}<div class="bs-row-sub">not set, reads as</div>` : dash;
-      const extra = p.status === 'failed' && p.error ? `<div class="bs-row-err">${esc(p.error)}</div>`
-        : p.status === 'succeeded' && open ? `<div class="bs-row-sub">${esc(timeLeft(p.expiresAt))}</div>`
-        : isWaiting(p) && p.status !== 'uploading' ? '<div class="bs-row-sub">Scoring, about 5 minutes. The report opens when it is final.</div>' : '';
-      return `<tr class="${open ? 'is-open' : ''}" ${open ? `tabindex="0" data-press onclick="PreTest.openReport(${jsq(p.id)})" onkeydown="if(event.key==='Enter')PreTest.openReport(${jsq(p.id)})"` : ''}>
-        <td><div class="bs-row-name">${esc(p.assetName)}</div>${extra}</td>
-        <td>${esc(p.channelLabel)}</td>
-        <td>${esc(p.contentOrigin === 'Creator' ? 'Others Say' : 'Brand Say')}</td>
-        <td>${esc(p.requestedBy || '')}<div class="bs-row-sub">${esc(when(p.createdAt))}</div></td>
-        <td>${statusCell(p)}</td>
-        <td>${objective}</td>
-        <td class="bs-num">${score}</td>
-      </tr>`;
+      const scoreN = fit != null ? fit : open && p.totalScore != null ? Math.round(p.totalScore) : null;
+      const word = scoreN == null ? '' : scoreN >= 70 ? 'Strong' : scoreN >= 50 ? 'Mixed' : 'Weak';
+      const ink = scoreN == null ? '' : scoreN >= 70 ? 'rw-good' : scoreN >= 50 ? 'rw-avg' : 'rw-poor';
+      const objective = p.objective || (open && lensDone && p.lens.builtFor) || '';
+      const sub = p.status === 'failed' && p.error ? `<span class="bs2-sub rw-poor">${esc(p.error)}</span>`
+        : `<span class="bs2-sub">${esc([p.contentOrigin === 'Creator' ? 'Others Say' : 'Brand Say', p.requestedBy].filter(Boolean).join(' · '))}</span>`;
+      const status = p.status === 'succeeded' && p.lensPending ? '<span class="bs2-st is-live">Finishing</span>'
+        : RUNNING.has(p.status) ? `<span class="bs2-st is-live">${esc(STATUS[p.status])}</span><span class="bs2-sub">About 5 minutes</span>`
+        : p.status === 'failed' && !open ? '<span class="bs2-st rw-poor">Did not finish</span>'
+        : p.status === 'expired' ? '<span class="bs2-st rw-none">Report deleted</span>'
+        : open ? `<span class="bs2-st rw-good">Ready</span><span class="bs2-sub">${esc(timeLeft(p.expiresAt))}</span>`
+        : `<span class="bs2-st rw-none">${esc(STATUS[p.status] || p.status)}</span>`;
+      const score = scoreN == null ? dash
+        : `<span class="bs2-score ${ink}">${scoreN}</span><span class="bs2-sub">${word}${objective ? `, ${esc(String(objective).toLowerCase())}` : ''}</span>`;
+      return `<div role="row" class="bs2-tr${open ? ' is-open' : ''}" ${open ? `tabindex="0" onclick="PreTest.openReport(${jsq(p.id)})" onkeydown="if(event.key==='Enter')PreTest.openReport(${jsq(p.id)})"` : ''}>
+        <span role="rowheader" class="bs2-name"><b>${esc(p.assetName)}</b>${sub}</span>
+        <span role="cell">${esc(p.channelLabel)}</span>
+        <span role="cell" class="bs2-when">${esc(when(p.createdAt))}</span>
+        <span role="cell" class="bs2-col">${status}</span>
+        <span role="cell" class="bs2-col bs2-r">${score}</span>
+        <span role="cell" class="bs2-r">${open ? '<span class="bs2-open">Open report</span>' : ''}</span>
+      </div>`;
     }).join('');
 
     const can = s.configured && s.queue;
-    const newBtn = `<button class="btn-primary bs-new" data-press onclick="PreTest.openForm()" ${can ? '' : 'disabled'}>New pre-test</button>`;
-    const facts = `<div class="bs-facts">
-        <span class="bs-fact"><b>${esc(list.length)}</b> ${list.length === 1 ? 'report' : 'reports'} on file</span>
-        <span class="bs-fact">Reports are deleted <b>${esc(s.ttlHours || 72)} hours</b> after they finish</span>
-        <span class="bs-fact">Up to <b>${esc(s.dailyCap)}</b> a day across Campaign Lens</span>
-        <span class="bs-fact">Never shown in Creative Hub</span>
-      </div>`;
     const arrive = state.fromSkeleton ? ' page-in' : '';
     state.fromSkeleton = false;
+    const hist = list.length ? `<section class="bs2-hist" aria-labelledby="bs2-hist-h">
+        <div class="bs2-hist-head"><h2 id="bs2-hist-h">Your pre-tests</h2>
+          <div class="bs2-tabs" role="tablist" aria-label="Show">${Object.keys(TAB).map(k => `
+            <button type="button" role="tab" class="bs2-tab${state.tab === k ? ' on' : ''}" aria-selected="${state.tab === k}" onclick="PreTest.tab('${k}')">${TAB[k]} <span>${counts[k]}</span></button>`).join('')}</div></div>
+        ${shown.length ? `<div class="bs2-table" role="table" aria-label="Your pre-tests">
+          <div role="row" class="bs2-tr bs2-th"><span role="columnheader">Video</span><span role="columnheader">Placement</span><span role="columnheader">Run</span>
+            <span role="columnheader">Status</span><span role="columnheader" class="bs2-r">Score</span><span></span></div>
+          ${rows}</div>` : `<div class="bs2-none">${state.tab === 'ready' ? 'Nothing ready to open.' : 'Nothing scoring right now.'}</div>`}
+      </section>` : '';
     page.innerHTML = `<div class="content bs-page${arrive}">
-      <div class="bs-page-head">${facts}${list.length ? newBtn : ''}</div>
       ${warn}
-      ${list.length ? `<div class="bs-card"><table class="bs-list">
-        <thead><tr><th>Asset</th><th>Placement</th><th>Type</th><th>Run by</th><th>Status</th><th>Objective</th><th class="bs-num">Score</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>`
-      : `<div class="bs-card bs-empty">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7.5 14h9"/></svg>
-          <div class="bs-empty-title">No pre-tests for ${esc(d.brand ? d.brand.name : 'this brand')} yet</div>
-          <p>Upload a video to see how it is likely to perform, and what to change, before it goes live.</p>
-          ${newBtn}
-        </div>`}
+      <section class="bs2-start" aria-label="Start a pre-test">
+        <button type="button" class="bs2-drop" ${can ? '' : 'disabled'} onclick="PreTest.openForm()"
+          ondragover="event.preventDefault();this.classList.add('is-over')" ondragleave="this.classList.remove('is-over')"
+          ondrop="PreTest.dropOnPage(event, this)">
+          <span class="bs2-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+          <span class="bs2-drop-t">Drop a video to pre-test it</span>
+          <span class="bs2-drop-s">${can ? 'Or click to choose one. Pick the placement and the objective next.' : 'Pre-testing is not available on this server yet.'}</span>
+        </button>
+        <div class="bs2-facts">
+          <div class="bs2-facts-k">How it works</div>
+          <div class="bs2-facts-big"><b>${esc(s.dailyCap)}</b><span>a day across Campaign Lens</span></div>
+          <ul>
+            <li>Usually ready in about 5 minutes.</li>
+            <li>Reports are deleted ${esc(s.ttlHours || 72)} hours after they finish.</li>
+            <li>Never shown in the Creative Hub.</li>
+          </ul>
+        </div>
+      </section>
+      ${hist}
     </div>`;
+  }
+
+  function setTab(k) { state.tab = k; renderPage(); }
+  async function dropOnPage(e, el) {
+    e.preventDefault();
+    if (el) el.classList.remove('is-over');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    await openForm();
+    if (f) pickFile(f);
   }
 
   // ── Report modal ───────────────────────────────────────────────────────────
@@ -1333,7 +1359,7 @@
   window.PreTest = {
     onPage, onBrandChange, refresh, openForm, closeForm, submit, pickFile, dragOver, dragLeave, drop, onChannel,
     openReport, closeReport, remove, cardBadge, detailSection, loadCreative, downloadPdf,
-    lensSection, loadLens,
+    lensSection, loadLens, tab: setTab, dropOnPage,
     // Kept for any old button still calling the previous modal.
     reportHTML,
   };

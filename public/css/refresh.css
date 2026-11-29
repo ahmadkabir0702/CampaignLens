@@ -1,0 +1,118 @@
+/* ==========================================================================
+   refresh.css: the visual refresh, loaded after every other stylesheet.
+
+   A dark frame round the white page, so the work area reads as one sheet.
+   The creative leads its card at full width, because the Creative Hub is
+   about the creatives. Ask Lens is a slim bar (the floating button and its
+   panel carry the rest). Summary tiles sit on a soft ground with the number
+   leading. Nothing here changes behaviour or markup.
+   ========================================================================== */
+
+:root{
+  --frame:#0F1C23;            /* the dark frame and sidebar */
+  --frame-ink:rgba(255,255,255,.64);
+  --frame-ink-hi:#FFFFFF;
+  --frame-line:rgba(255,255,255,.10);
+  --frame-sel:rgba(255,255,255,.09);
+  --primary-on-dark:#6CC3DE;
+}
+
+/* ---------- Frame and sidebar ------------------------------------------- */
+.app{background:var(--frame)}
+.shell{padding:10px 10px 10px 0}
+.main{border:0;border-radius:14px}
+.sidebar{padding:20px 14px 14px 16px;gap:20px}
+.sb-brand .topbar-product{color:var(--frame-ink-hi)}
+.sb-brand .cl-word{color:var(--primary-on-dark)}
+.nav-label{color:rgba(255,255,255,.42);font-weight:500;letter-spacing:.01em}
+.nav-item{color:var(--frame-ink);height:36px}
+.nav-item svg{opacity:.8}
+.nav-item:hover{color:var(--frame-ink-hi)}
+.nav-item.active{color:var(--frame-ink-hi)}
+.nav-item.active svg{stroke:var(--primary-on-dark)}
+.nav-ink{background:var(--frame-sel);box-shadow:inset 2px 0 0 var(--primary-on-dark)}
+.nav-item:focus-visible{box-shadow:0 0 0 2px var(--primary-on-dark)}
+.nav-item .nav-count,.nav-item [class*="count"]{background:rgba(255,255,255,.14);color:#fff}
+#brand-switcher-ui .dd-brand-btn{background:rgba(255,255,255,.06);border-color:var(--frame-line);height:44px}
+#brand-switcher-ui .dd-brand-btn:hover{border-color:rgba(255,255,255,.22)}
+#brand-switcher-ui .dd-brand-name{color:var(--frame-ink-hi)}
+#brand-switcher-ui .dd-brand-sub{color:rgba(255,255,255,.5)}
+#brand-switcher-ui .dd-chev{color:rgba(255,255,255,.6)}
+.sb-foot .btn-primary{height:40px;border-radius:10px;background:var(--primary-on-dark);border-color:var(--primary-on-dark);color:var(--frame)}
+.sb-foot .btn-primary:hover{filter:brightness(1.06)}
+.masthead-signout{color:rgba(255,255,255,.55)}
+.masthead-signout:hover{color:#fff}
+
+/* ---------- Page head ---------------------------------------------------- */
+.content{padding-top:32px}
+.page-head{margin-bottom:24px}
+.page-head h1{font:600 30px/36px var(--font);letter-spacing:-.03em}
+#page-sub{font-size:14.5px;color:var(--ink-500)}
+
+/* ---------- Ask Lens: one slim bar --------------------------------------- */
+.al-hero{align-items:center;gap:12px;padding:8px 8px 8px 14px;margin-bottom:22px;border-radius:14px;
+  border:1px solid var(--line);background:var(--canvas-2)}
+.al-hero-mark{padding-top:0}
+.al-hero-mark .al-mark{width:30px;height:30px}
+.al-hero-title,.al-hero-try{display:none}
+.al-hero-body{gap:0}
+.al-hero-input{height:44px;border:0;background:transparent;font-size:15px;box-shadow:none}
+.al-hero-input:focus{box-shadow:none}
+.al-hero:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--ring);background:var(--white)}
+.al-hero-send{height:40px;border-radius:10px;padding:0 18px}
+
+/* ---------- Summary tiles ------------------------------------------------- */
+.kpi-row{gap:12px;margin-bottom:32px}
+.kpi-row .kpi{background:var(--canvas-2);box-shadow:none;border-radius:14px;padding:18px 20px 20px}
+.kpi-row .kpi-label{font:500 13px/18px var(--font);color:var(--ink-600);margin-bottom:10px}
+.kpi-row .kpi-val{font-weight:500;letter-spacing:-.035em;font-size:clamp(24px,2.4vw,36px);line-height:1.1}
+.kpi-row .kpi-sub{margin-top:8px}
+.kpi-row .kpi-click:hover{box-shadow:0 0 0 1px var(--line),0 8px 20px -12px rgba(17,19,24,.25);background:var(--white)}
+/* Best and weakest: a line in the colour of the verdict. */
+.kpi-row > .kpi-wide{position:relative;overflow:hidden;padding-left:24px}
+.kpi-row > .kpi-wide::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pos)}
+.kpi-row > .kpi-wide + .kpi-wide::before{background:var(--neg)}
+.kpi-row .kpi-named{font-size:22px;letter-spacing:-.02em}
+
+/* The same tiles on Media Summary and Creators. */
+.ms-tile{background:var(--canvas-2);box-shadow:none;border-radius:14px;padding:18px 20px 20px}
+.ms-tile-k{font-weight:500;color:var(--ink-600);margin-bottom:10px}
+.ms-tile-v{font-size:32px;line-height:36px}
+.ms-tile-s{margin-top:8px}
+.ms-card{border-radius:14px}
+.ms-sec-h{font:600 18px/24px var(--font);color:var(--ink-900);letter-spacing:-.015em}
+
+/* ---------- Grid header -------------------------------------------------- */
+.grid-header{margin-bottom:16px}
+.grid-header .grid-header-title{font:600 18px/24px var(--font);color:var(--ink-900);letter-spacing:-.015em}
+
+/* ---------- Creative cards: the creative leads ---------------------------- */
+.card-grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.card{padding:0;gap:0;overflow:hidden;border-radius:14px}
+.card:hover{transform:translateY(-2px)}
+.card-head{flex-direction:column;gap:0}
+.card-thumb{flex:none;width:100%;aspect-ratio:16/11;border-radius:0}
+.card-thumb img{object-position:center 30%;transition:transform .35s var(--ease-out)}
+.card:hover .card-thumb img{transform:scale(1.03)}
+.card-thumb-mark{font-size:14px}
+.card-play{right:12px;bottom:12px;width:36px;height:36px}
+.card-play svg{width:15px;height:15px}
+.card-ident{width:100%;padding:14px 16px 0}
+.card-name{font-size:15.5px;line-height:22px}
+.card-tags{margin-top:10px}
+.card-mid{padding:12px 16px 0;min-height:0}
+/* Platform names in a fixed column, so the rating dots line up. */
+.card-ratings .card-cqr-main{justify-content:flex-start;gap:8px}
+.card-ratings .card-cqr-plat{width:74px}
+.card-ratings{padding-top:12px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.card-footer{margin:14px 0 0;padding:11px 16px 13px;background:var(--canvas-2);border-top:0}
+@media (prefers-reduced-motion:reduce){.card-thumb img{transition:none}.card:hover{transform:none}}
+
+/* ---------- Creative panel ------------------------------------------------ */
+.detail-media{width:168px;border-radius:12px}
+
+/* ---------- Narrow screens ------------------------------------------------ */
+@media (max-width:900px){
+  .nav-item.active{background:var(--frame-sel);box-shadow:none}
+  .main{border-radius:12px}
+}

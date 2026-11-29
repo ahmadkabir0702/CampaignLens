@@ -102,6 +102,12 @@ const STATUS = {
   VALIDATED_NOT_BOOSTED: d => d.isValidated && !d.isBoosted,
   FATIGUING: d => d.fatiguing && d.boostState === 'running',
   BOOST_ENDED: d => d.boostState === 'ended',
+  // The Creative Hub's tabs and its three decision groups.
+  RUNNING: d => d.boostState === 'running',
+  NEVER: d => d.boostState === 'never',
+  READY: d => !!d.needsBoostWarning,
+  RECUT: d => d.boostState === 'running' && d.cqr === 'Poor',
+  WEARING: d => d.fatiguing && d.boostState === 'running',
 };
 const SOURCE = {
   brand: d => d.type === 'Brand Say',
@@ -216,8 +222,10 @@ function ratedBy(d) {
 function summarize(data, now = new Date()) {
   const s = {
     total: data.length, brandSay: 0, othersSay: 0, running: 0, ended: 0, never: 0,
-    orgViews: 0, paidViews: 0, readyToBoost: 0, fatiguing: 0,
+    orgViews: 0, paidViews: 0, readyToBoost: 0, fatiguing: 0, paidReach: 0, pretested: 0,
   };
+  // The three calls the hub opens on, each with the creatives behind it.
+  const ready = [], recut = [], wearing = [];
   const rated = [];
   for (const d of data) {
     if (d.type === 'Brand Say') s.brandSay++;
@@ -231,6 +239,11 @@ function summarize(data, now = new Date()) {
     s.paidViews += d.paidViews || 0;
     if (d.needsBoostWarning) s.readyToBoost++;
     if (d.fatiguing && d.boostState === 'running') s.fatiguing++;
+    s.paidReach += d.reach || 0;
+    if (d.bsScore != null || d.lensFit != null) s.pretested++;
+    if (STATUS.READY(d)) ready.push(d);
+    if (STATUS.RECUT(d)) recut.push(d);
+    if (STATUS.WEARING(d)) wearing.push(d);
     const r = ratedBy(d);
     if (r) rated.push(r);
   }
@@ -266,7 +279,17 @@ function summarize(data, now = new Date()) {
   // waiting on another request.
   s.top = top.map(r => ({ id: r.d.id, grade: r.grade, src: r.src }));
   s.weak = weak.map(r => ({ id: r.d.id, grade: r.grade, src: r.src }));
-  s.items = [...top, ...weak].map(r => r.d);
+  // Most organic views first for the boost group (the strongest case for
+  // spend), newest first for the other two.
+  const orgViewsOf = (d) => ((d.igOrganic || {}).views || 0) + ((d.fbOrganic || {}).videoViews || 0) + ((d.ttOrganic || {}).views || 0);
+  ready.sort((a, b) => orgViewsOf(b) - orgViewsOf(a));
+  recut.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  wearing.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const pick = (list) => ({ n: list.length, ids: list.slice(0, 4).map(d => d.id) });
+  s.decisions = { ready: pick(ready), recut: pick(recut), wearing: pick(wearing) };
+  const named = new Map([...top, ...weak].map(r => [r.d.id, r.d]));
+  for (const d of [...ready.slice(0, 4), ...recut.slice(0, 4), ...wearing.slice(0, 4)]) named.set(d.id, d);
+  s.items = [...named.values()];
   return s;
 }
 

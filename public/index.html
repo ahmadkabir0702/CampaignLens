@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="/css/repurpose.css">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/campaigns.css">
+  <link rel="stylesheet" href="/css/refresh.css">
+  <link rel="stylesheet" href="/css/v2.css">
 <style id="ac-plat-style">
   .plat-rows { margin-bottom: 10px; }
   .plat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
@@ -400,7 +402,7 @@
         <div class="page-head">
           <div class="page-title">
             <h1 id="topbar-title">Creative Hub</h1>
-            <p id="page-sub">Every creative for the brand, newest first, with its rating.</p>
+            <p id="page-sub"></p>
             <p id="page-fresh" class="page-fresh" hidden></p>
           </div>
           <div class="spacer"></div>
@@ -409,91 +411,9 @@
           <input type="text" id="search-filter" class="search-input"
                  placeholder="Search or paste a post link" title="Search by ID, name, creator or campaign, or paste a post link" oninput="onSearchInput()" onkeydown="if (event.key === 'Enter') onSearchInput(event)">
 
-          <div class="platform-toggle">
-            <div class="pt active" id="pt-both" data-press onclick="setPlatform('both',this)">All</div>
-            <div class="pt" id="pt-meta" data-press onclick="setPlatform('meta',this)">Meta</div>
-            <div class="pt" id="pt-tt" data-press onclick="setPlatform('tiktok',this)">TikTok</div>
-          </div>
-
-          <button class="filters-btn" id="campaigns-btn" data-press onclick="Campaigns.open()" hidden>
-            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 16v4M16 18h4"/></svg>
-            Campaigns
+          <button type="button" class="btn-primary hub-add" data-press onclick="openAddCreativeModal()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add creative
           </button>
-
-          <div class="filters-wrap">
-            <button class="filters-btn" id="filters-btn" data-press onclick="toggleFilters(event)">
-              <svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg>
-              Filters <span class="filters-count" id="filters-count"></span>
-            </button>
-
-            <div class="filters" id="filters-panel">
-              <div>
-                <label for="campaign-filter">Campaign</label>
-                <select id="campaign-filter" onchange="onDraftChange()"><option value="all">All campaigns</option></select>
-              </div>
-              <div>
-                <label for="month-filter">Month</label>
-                <select id="month-filter" onchange="onDraftChange()"><option value="all">All months</option></select>
-              </div>
-              <div>
-                <label for="content-type-filter">Content type</label>
-                <select id="content-type-filter" onchange="onDraftChange()"><option value="all">All content types</option></select>
-              </div>
-              <div>
-                <label for="source-filter">Posted by</label>
-                <select id="source-filter" onchange="onDraftChange()">
-                  <option value="all">Everyone</option>
-                  <option value="brand">Brand</option>
-                  <option value="creator_led">Brand, creator-led</option>
-                  <option value="creator">Creator</option>
-                  <option value="community">Community</option>
-                </select>
-              </div>
-              <div>
-                <label for="origin-filter">Origin</label>
-                <select id="origin-filter" onchange="onDraftChange()">
-                  <option value="all">Originals and repurposed</option>
-                  <option value="original">Originals only</option>
-                  <option value="repurposed">Repurposed only</option>
-                  <option value="has_repurposed">Originals with repurposes</option>
-                </select>
-              </div>
-              <div>
-                <label for="validation-filter">Validation</label>
-                <select id="validation-filter" onchange="onDraftChange()">
-                  <option value="all">All validation</option>
-                  <option value="validated">Validated</option>
-                  <option value="not_validated">Not validated</option>
-                </select>
-              </div>
-              <div>
-                <label for="action-filter">Action status</label>
-                <select id="action-filter" onchange="onDraftChange()">
-                  <option value="all">All action status</option>
-                  <option value="actioned">Actioned</option>
-                  <option value="not_actioned">Not actioned</option>
-                </select>
-              </div>
-              <div>
-                <label for="status-filter">Ad status</label>
-                <select id="status-filter" onchange="onDraftChange()">
-                  <option value="all">All ad status</option>
-                  <option value="ACTIVE">Active ads</option>
-                  <option value="STOPPED">Stopped ads</option>
-                  <option value="BOOST_ENDED">Boost ended</option>
-                  <option value="FATIGUING">Fatiguing</option>
-                  <option value="BOOSTED">Boosted (any spend)</option>
-                  <option value="NOT_BOOSTED">Never boosted</option>
-                  <option value="VALIDATED_NOT_BOOSTED">Ready to boost</option>
-                </select>
-              </div>
-              <div class="filters-foot">
-                <button class="modal-btn" onclick="clearFilters()">Clear all</button>
-                <button class="modal-btn" onclick="cancelFilters()">Cancel</button>
-                <button class="modal-btn modal-confirm" id="filters-done" onclick="applyFilters()">Apply</button>
-              </div>
-            </div>
-          </div>
           </div><!-- /#creative-filters -->
 
           <div id="kpi-filters-bar" class="hidden"></div>
@@ -510,23 +430,114 @@
                so the top five are one click away without leaving the page. -->
           <div class="kpi-drawer" id="kpi-drawer" hidden></div>
           
-          <div class="grid-header">
-            <div class="grid-header-title" id="grid-count"></div>
-            <div class="sort-btns">
-              <!-- Hook Rate and Hold Rate were here, and Hook was the default.
-                   Both are paid-only, so on a brand with nothing boosted the
-                   grid opened sorted by a column of zeros. Date Posted is the
-                   default instead: it is the one sort that means something on
-                   every brand whether or not there has been spend. -->
-              <div class="sort-btn active" data-press id="sb-date" onclick="setSort('date',this)">Date posted</div>
-              <div class="sort-btn" data-press id="sb-cqr" onclick="setSort('cqr',this)">CQR</div>
-              <div class="sort-btn" data-press id="sb-reach" onclick="setSort('reach',this)">Reach</div>
-              <div class="sort-btn" data-press id="sb-spend" onclick="setSort('spend',this)">Spend</div>
-              <div class="sort-btn" data-press id="sb-added" onclick="setSort('added',this)">Recently added</div>
-              <!-- Which way the chosen sort runs, said in its own terms. -->
-              <button type="button" class="sort-dir" id="sort-dir-btn" data-press onclick="toggleSortDir()" title="Reverse the order">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg><span id="sort-dir-label">Newest first</span>
+          <div class="lib-head" id="lib-head">
+            <h2 class="lib-title">All creatives <span class="lib-count" id="grid-count"></span></h2>
+            <div class="lib-tabs" id="lib-tabs" role="tablist" aria-label="Show"></div>
+            <div class="lib-tools">
+          <div class="platform-toggle">
+              <div class="pt active" id="pt-both" data-press onclick="setPlatform('both',this)">All</div>
+              <div class="pt" id="pt-meta" data-press onclick="setPlatform('meta',this)">Meta</div>
+              <div class="pt" id="pt-tt" data-press onclick="setPlatform('tiktok',this)">TikTok</div>
+            </div>
+  
+            <button class="filters-btn" id="campaigns-btn" data-press onclick="Campaigns.open()" hidden>
+              <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 16v4M16 18h4"/></svg>
+              Campaigns
+            </button>
+  
+            <div class="filters-wrap">
+              <button class="filters-btn" id="filters-btn" data-press onclick="toggleFilters(event)">
+                <svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg>
+                Filters <span class="filters-count" id="filters-count"></span>
               </button>
+  
+              <div class="filters" id="filters-panel">
+                <div>
+                  <label for="campaign-filter">Campaign</label>
+                  <select id="campaign-filter" onchange="onDraftChange()"><option value="all">All campaigns</option></select>
+                </div>
+                <div>
+                  <label for="month-filter">Month</label>
+                  <select id="month-filter" onchange="onDraftChange()"><option value="all">All months</option></select>
+                </div>
+                <div>
+                  <label for="content-type-filter">Content type</label>
+                  <select id="content-type-filter" onchange="onDraftChange()"><option value="all">All content types</option></select>
+                </div>
+                <div>
+                  <label for="source-filter">Posted by</label>
+                  <select id="source-filter" onchange="onDraftChange()">
+                    <option value="all">Everyone</option>
+                    <option value="brand">Brand</option>
+                    <option value="creator_led">Brand, creator-led</option>
+                    <option value="creator">Creator</option>
+                    <option value="community">Community</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="origin-filter">Origin</label>
+                  <select id="origin-filter" onchange="onDraftChange()">
+                    <option value="all">Originals and repurposed</option>
+                    <option value="original">Originals only</option>
+                    <option value="repurposed">Repurposed only</option>
+                    <option value="has_repurposed">Originals with repurposes</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="validation-filter">Validation</label>
+                  <select id="validation-filter" onchange="onDraftChange()">
+                    <option value="all">All validation</option>
+                    <option value="validated">Validated</option>
+                    <option value="not_validated">Not validated</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="action-filter">Action status</label>
+                  <select id="action-filter" onchange="onDraftChange()">
+                    <option value="all">All action status</option>
+                    <option value="actioned">Actioned</option>
+                    <option value="not_actioned">Not actioned</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="status-filter">Ad status</label>
+                  <select id="status-filter" onchange="onDraftChange()">
+                    <option value="all">All ad status</option>
+                    <option value="ACTIVE">Active ads</option>
+                    <option value="STOPPED">Stopped ads</option>
+                    <option value="BOOST_ENDED">Boost ended</option>
+                    <option value="FATIGUING">Fatiguing</option>
+                    <option value="BOOSTED">Boosted (any spend)</option>
+                    <option value="NOT_BOOSTED">Never boosted</option>
+                    <option value="VALIDATED_NOT_BOOSTED">Validated, never boosted</option>
+                  <option value="READY">Ready to boost</option>
+                  <option value="RUNNING">Running now</option>
+                  <option value="RECUT">Running, rated Poor</option>
+                  <option value="WEARING">Wearing out</option>
+                  </select>
+                </div>
+                <div class="filters-foot">
+                  <button class="modal-btn" onclick="clearFilters()">Clear all</button>
+                  <button class="modal-btn" onclick="cancelFilters()">Cancel</button>
+                  <button class="modal-btn modal-confirm" id="filters-done" onclick="applyFilters()">Apply</button>
+                </div>
+              </div>
+            </div>
+              <label class="lib-sort"><span class="sr-only">Order</span>
+                <select id="sort-select" onchange="setSort(this.value)">
+                  <option value="date:desc">Newest first</option>
+                  <option value="date:asc">Oldest first</option>
+                  <option value="cqr:desc">Best rated first</option>
+                  <option value="cqr:asc">Lowest rated first</option>
+                  <option value="reach:desc">Most reach first</option>
+                  <option value="spend:desc">Most spend first</option>
+                  <option value="added:desc">Recently added</option>
+                </select>
+              </label>
+              <div class="lib-view" role="group" aria-label="View">
+                <button type="button" data-hub-view="list" onclick="hubView('list')" aria-label="List" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+                <button type="button" data-hub-view="grid" onclick="hubView('grid')" aria-label="Pictures" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+              </div>
             </div>
           </div>
           <div class="card-grid" id="card-grid"></div>
@@ -672,8 +683,12 @@ window.addEventListener('load', () => setTimeout(syncFilterPills, 400));
   <script src="/js/motion.js"></script>
   <script src="/js/links.js"></script>
   <script src="/js/dashboard.js"></script>
+  <script src="/js/hub-v2.js"></script>
+  <script src="/js/creative-v2.js"></script>
   <script src="/js/creators.js"></script>
   <script src="/js/kpi-dashboard.js"></script>
+  <script src="/js/ms-v2.js"></script>
+  <script src="/js/cr-v2.js"></script>
   <script src="/js/cqr-rates.js"></script>
   <script src="/js/signoff-items.js"></script>
   <script src="/js/signoff.js"></script>
