@@ -243,46 +243,56 @@
       </details>` : '';
 
 
-    return `<div class="bs-report">
+    // The report, in the order it is read: the scores, the read in one
+    // line, what to change for the objective, what already works, where
+    // attention goes, sound, then the detail folded.
+    const TINT = { pos: 'cv-t-good', warn: 'cv-t-avg', neg: 'cv-t-poor' };
+    const INK = { pos: 'rw-good', warn: 'rw-avg', neg: 'rw-poor' };
+    const tile = (k, stg, lead) => {
+      const tt = ragTone(stg.rag);
+      return `<div class="cv-ver bs2-ver${lead ? ' ' + (TINT[tt] || '') : ''}">
+        <div class="cv-ver-k">${esc(k)}${lead ? `, the ${f.objective ? 'objective' : 'one it reads as'}` : ''}</div>
+        <div class="cv-ver-v ${INK[tt] || 'rw-none'}">${stg.score == null ? '–' : esc(stg.score)}</div>
+        <div class="cv-ver-s"><span class="${INK[tt] || ''} bs2-word">${esc(stg.word || '')}</span>${lead && f.base != null ? ` · Pre-test Score ${esc(f.base)}, weighted` : ''}</div>
+      </div>`;
+    };
+    const gaps = (st.gaps || []).map(g => g.fix || g.name).filter(Boolean);
+    const helps = st.helps || [];
+    const works = parts ? parts.works.map(k => k.name) : [];
+    const seen = new Set();
+    const keep = [...helps, ...works].filter(k => { const n = String(k).toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true; });
+    const stageCards = lensHTML(l, { kind: 'pretest', inReport: true, part: 'funnel' });
+    const fold = (title, hint, body) => body ? `<details class="org-details cv-fold"><summary class="org-summary">${title}${hint ? ` <span class="org-hint">${hint}</span>` : ''}</summary><div class="org-content">${body}</div></details>` : '';
+
+    return `<div class="bs-report bs2-report">
       ${!s ? `<div class="bs-banner">The scored checks did not finish${p.error ? ` (${esc(String(p.error).replace(/\.$/, ''))})` : ''}. The objective scores are the Pre-test Score weighted for each objective, so there are none without it. Run the pre-test again for the full report.</div>` : ''}
-      <div class="bs-hero">
-        <div class="bs-total t-${t}">
-          <svg class="bs-ring" viewBox="0 0 96 96" aria-hidden="true">
-            <circle class="bs-ring-bg" cx="48" cy="48" r="42"/>
-            <circle class="bs-ring-fg" cx="48" cy="48" r="42"
-              style="stroke-dashoffset:${(263.9 * (1 - Math.max(0, Math.min(100, st.score || 0)) / 100)).toFixed(1)}"/>
-          </svg>
-          <div class="bs-total-num">${st.score == null ? '–' : esc(st.score)}</div>
-          <div class="bs-total-sub">${esc(st.word || '')}</div>
-        </div>
-        <div class="bs-hero-text">
-          <div class="bs-hero-title">${esc(focus)} score, out of 100</div>
-          ${f.base != null ? `<div class="bs-hero-line bs-quiet">Pre-test Score ${esc(f.base)}, weighted for ${esc(low)}</div>` : ''}
-          <div class="bs-hero-line">${esc(f.verdict)}</div>
-          ${!f.objective && opts.kind !== 'creative' ? `<div class="bs-hero-line bs-quiet">No objective was set for this pre-test, so it is scored for what the video reads as.</div>` : ''}
-          ${others.length ? `<div class="bs-hero-others">${others.map(k => `<span class="bs-hero-other">${esc(k)} <b class="t-${ragTone(f.stages[k].rag)}">${esc(f.stages[k].score)}</b></span>`).join('')}</div>` : ''}
-        </div>
+
+      <div class="cv-vers bs2-vers">
+        ${tile(focus, st, true)}
+        ${others.map(k => tile(k, f.stages[k], false)).join('')}
       </div>
 
-      ${lensHTML(l, { kind: 'pretest', inReport: true, part: 'funnel' })}
+      ${f.verdict ? `<section class="cv-short"><div class="cv-short-k">In short</div><p>${esc(f.verdict)}</p>
+        ${!f.objective && opts.kind !== 'creative' ? `<div class="bs2-note">No objective was set for this pre-test, so it is scored for what the video reads as.</div>` : ''}</section>` : ''}
 
-      ${made}
+      ${gaps.length || fixesIn.length ? `<section class="bs2-sec"><h3 class="cv-h2">What to change for ${esc(low)}</h3>
+        ${gaps.length ? `<ol class="bs2-steps">${gaps.map(g => `<li>${esc(g)}</li>`).join('')}</ol>` : ''}
+        ${fixesIn.length ? `<div class="bs2-inlabel">Checks that count toward the ${esc(low)} score</div><ul class="bs-fixes">${fixesIn.map(fixRow).join('')}</ul>` : ''}
+      </section>` : ''}
 
-      ${lensHTML(l, { kind: 'pretest', inReport: true, part: 'sound' })}
-
-      ${fixesIn.length ? `<section class="bs-sec"><h4 class="bs-h">What to improve for ${esc(low)}</h4>
-        <ul class="bs-fixes">${fixesIn.map(fixRow).join('')}</ul></section>` : ''}
-      ${fixesOut.length ? `<section class="bs-sec"><h4 class="bs-h">Other checks to improve</h4>
-        <div class="bs-sec-hint" style="margin:-4px 0 10px">Not part of the ${esc(low)} score. Worth fixing after the ones above.</div>
-        <ul class="bs-fixes">${fixesOut.map(fixRow).join('')}</ul></section>` : ''}
-
-      ${parts && parts.works.length ? `<section class="bs-sec"><h4 class="bs-h">What works</h4>
-        <div class="bs-chips">${parts.works.map(k => `<span class="bs-chip">${esc(k.name)}</span>`).join('')}</div></section>` : ''}
+      ${keep.length ? `<section class="bs2-sec"><h3 class="cv-h2">What already works</h3>
+        <p class="bs2-keep">${keep.map(esc).join(', ')}</p></section>` : ''}
 
       ${parts ? parts.media : ''}
 
-      ${parts ? parts.all : ''}
+      ${lensHTML(l, { kind: 'pretest', inReport: true, part: 'sound' })}
 
+      <section class="cv-folds bs2-folds" aria-label="More detail">
+        ${fold('All three objectives', 'What helps and what to change for each', stageCards)}
+        ${fold('Other checks to improve', `Not part of the ${esc(low)} score`, fixesOut.length ? `<ul class="bs-fixes">${fixesOut.map(fixRow).join('')}</ul>` : '')}
+        ${made ? fold(`How the ${esc(low)} score is worked out`, 'Each check and its weight', made.replace(/^<details[^>]*><summary>[^<]*<\/summary>/, '').replace(/<\/details>\s*$/, '')) : ''}
+        ${parts ? fold(`All ${(s.kpis || []).length} checks`, 'With their pass marks', parts.all.replace(/^<details[^>]*><summary>[^<]*<\/summary>/, '').replace(/<\/details>\s*$/, '')) : ''}
+      </section>
     </div>`;
   }
 
@@ -950,12 +960,12 @@
         // No objective scores (run before they existed, or they could not be worked out): the overall report.
         : p.status === 'succeeded' ? reportHTML(p.summary, { jobId: p.id, kind: 'pretest', lens: l })
         : `<div class="organic-empty">Pre-test: ${esc(STATUS[p.status] || p.status)}${p.error ? `: ${esc(p.error)}` : ''}</div>`;
-      box.innerHTML = `<div class="cm-body" data-pdf-root data-pdf-meta="${pdfMeta(pdf)}">
-        <div class="detail-header">
-          <div>
-            <div class="detail-title">${esc(p.assetName)}</div>
-            <div class="detail-meta">${esc(meta.join(' · '))}</div>
-            ${p.keyMessage ? `<div class="detail-meta">Key message: ${esc(p.keyMessage)}</div>` : ''}
+      box.innerHTML = `<div class="cm-body bs2-body" data-pdf-root data-pdf-meta="${pdfMeta(pdf)}">
+        <div class="detail-header bs2-head">
+          <div class="bs2-head-l">
+            <div class="cv-kick"><span class="cv-type">Pre-test</span><span>${esc(meta.join(' · '))}</span></div>
+            <h1 class="cv-name detail-title">${esc(p.assetName)}</h1>
+            ${p.keyMessage ? `<div class="bs2-km">Key message: ${esc(p.keyMessage)}</div>` : ''}
             ${ready && p.status === 'succeeded' ? `<div class="bs-expiry">Deleted automatically on ${esc(when(p.expiresAt))} (${esc(timeLeft(p.expiresAt))})</div>` : ''}
           </div>
           <div class="bs-head-actions">
