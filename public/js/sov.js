@@ -140,6 +140,8 @@
     const rank = sorted.findIndex(b => b.isActive) + 1;
     const uni = cat.brands.filter(b => b.isUnilever).reduce((s, b) => s + (b.shareOfVoice || 0), 0);
     const uniPublic = cat.brands.filter(b => b.isUnilever).reduce((s, b) => s + (b.sharePublic || 0), 0);
+    // A category with no Unilever brand in it (another client's) has no group to total.
+    const hasUni = cat.brands.some(b => b.isUnilever);
     const tile = (label, val, sub) => `<div class="sov-kpi"><div class="sov-kpi-label">${esc(label)}</div>
       <div class="sov-kpi-val">${val}</div><div class="sov-kpi-sub">${esc(sub)}</div></div>`;
     if (!brand) {
@@ -151,7 +153,7 @@
       ${tile(`${brand.name} social share of voice`, pct(brand.shareOfVoice), rank ? `${ordinal(rank)} in ${cat.name.toLowerCase()}` : '')}
       ${tile(`${brand.name} share of engagement`, pct(brand.shareEngagement), 'Of total engagement on brand-related content')}
       ${tile(`${brand.name} share of earned voice`, pct(brand.sharePublic), 'Across every brand in earned conversation')}
-      ${tile('Unilever social share of voice', pct(uni), 'All Unilever brands in the category')}
+      ${hasUni ? tile('Unilever social share of voice', pct(uni), 'All Unilever brands in the category') : ''}
       ${tile(`${brand.name} positive sentiment`, pos, 'Of consumer conversation about the brand')}
     </div>`;
   }
@@ -224,8 +226,8 @@
     const datasets = [];
     if (active) datasets.push({ label: active.name, data: val([active.name]), borderColor: c('--navy'), backgroundColor: c('--navy'),
       fill: { target: 'origin', above: 'rgba(15,110,140,.08)' } });
-    datasets.push({ label: 'All Unilever brands', data: val(uniNames), borderColor: c('--s4'), backgroundColor: c('--s4'), borderDash: [5, 4] });
-    const lead = [...cat.brands].filter(b => !b.isUnilever).sort((a, b) => (b.shareOfVoice || 0) - (a.shareOfVoice || 0))[0];
+    if (uniNames.length) datasets.push({ label: 'All Unilever brands', data: val(uniNames), borderColor: c('--s4'), backgroundColor: c('--s4'), borderDash: [5, 4] });
+    const lead = [...cat.brands].filter(b => !b.isUnilever && !b.isActive).sort((a, b) => (b.shareOfVoice || 0) - (a.shareOfVoice || 0))[0];
     if (lead) datasets.push({ label: lead.name, data: val([lead.name]), borderColor: c('--ink-300'), backgroundColor: c('--ink-300') });
     state.chart = new Chart(canvas, {
       type: 'line',
@@ -301,7 +303,7 @@
               `<button aria-pressed="${state.measure === k}" onclick="SOV.setMeasure('${k}')">${n}</button>`).join('')}</div></div>
           <p class="sov-note">${esc(MEASURE_NOTE[state.measure])}${anyBrandPanel(cat) ? ' Click a brand for its detail.' : ''}</p>
           <div class="sov-legend"><span><i style="background:var(--navy)"></i>${esc(brand ? brand.name : 'Selected brand')}</span>
-            <span><i style="background:var(--s3)"></i>Other Unilever brands</span><span><i style="background:var(--s5)"></i>Competitors</span></div>
+            ${cat.brands.some(b => b.isUnilever && !b.isActive) ? '<span><i style="background:var(--s3)"></i>Other Unilever brands</span>' : ''}<span><i style="background:var(--s5)"></i>Competitors</span></div>
           <div id="sov-brand-bars">${brandBars(cat)}</div>
         </div>
         <div class="sov-card" id="sov-trend">
