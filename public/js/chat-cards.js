@@ -76,9 +76,11 @@
     return n;
   }
 
+  // The rating as its word in its colour, the same as everywhere else.
   function cqrDot(cqr) {
-    var d = el('span', 'al-cqr-dot ' + (CQR_CLASS[cqr] || 'inv'));
-    d.title = 'CQR ' + (cqr || 'unrated');
+    var g = CQR_CLASS[cqr] && cqr !== 'Invalid' ? cqr : null;
+    var d = el('span', 'al-cqr-dot al-cqr-word ' + (CQR_CLASS[cqr] || 'inv'), g || 'Not rated');
+    d.title = 'Rating: ' + (g || 'not rated');
     return d;
   }
 
@@ -88,14 +90,11 @@
 
   function platformDots(platforms) {
     var list = Array.isArray(platforms) ? platforms : (platforms ? [platforms] : []);
-    var wrap = el('span', 'al-dots');
-    list.forEach(function (name) {
+    // Platform names in words, not coloured dots.
+    var wrap = el('span', 'al-dots', list.map(function (name) {
       var p = PLATFORMS[name];
-      var dot = el('span', 'al-dot');
-      dot.style.background = p ? p.color : '#B4B9C2';
-      dot.title = p ? p.label : name;
-      wrap.appendChild(dot);
-    });
+      return p ? p.label : name;
+    }).join(', '));
     return wrap;
   }
 
