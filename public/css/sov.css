@@ -70,7 +70,7 @@
 .sov-sent{display:grid;grid-template-columns:minmax(90px,190px) 1fr 54px;align-items:center;gap:10px}
 .sov-sent-track{display:flex;gap:2px;height:10px;border-radius:var(--r-pill);overflow:hidden;background:var(--white)}
 .sov-sent-track i{display:block;height:100%}
-.sov-sent-none{font:400 12.5px/18px var(--font);color:var(--ink-300)}
+.sov-sent-none{font:400 12.5px/18px var(--font);color:var(--ink-400)}
 
 .sov-chart{position:relative;height:240px}
 .sov-seg-trend{align-self:flex-start}

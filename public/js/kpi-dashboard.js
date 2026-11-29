@@ -293,7 +293,7 @@ function msSectionTrend(data) {
 
   const inMonth = (m) => data.filter(d => d.month === m);
   const pts = (f) => months.map(m => ({
-    label: m, short: m.replace(/^(\w{3})\w*\s+\d\d(\d\d)$/, '$1 $2'), v: f(inMonth(m)),
+    label: m, short: m.replace(/^(\w{3})\w*\s+\d\d(\d\d)$/, '$1 \u2019$2'), v: f(inMonth(m)),
   }));
 
   const published = pts(a => a.length);
@@ -344,7 +344,7 @@ function msSectionOrganic(data) {
       <thead><tr>
         <th>Platform</th><th class="n">Posts</th><th class="n">Views</th>
         <th class="n">Share of views</th><th class="n">Reach</th>
-        <th class="n">Interactions</th><th class="n">Avg watch</th><th>CQR</th>
+        <th class="n">Interactions</th><th class="n">Avg watch</th><th class="ms-mixcell">CQR</th>
       </tr></thead>
       <tbody>${rows.map(r => `
         <tr>

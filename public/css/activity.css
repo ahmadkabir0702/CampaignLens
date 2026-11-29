@@ -3,7 +3,8 @@
    under it when the account has Ask Lens. The bell's badge counts jobs
    running (or finished while the panel was shut); a ring turns round it
    while anything is running. Ask Lens is the bigger, primary button. */
-.cl-dock{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:290;
+/* Under every dialog's scrim (100 and up), over the page. */
+.cl-dock{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:95;
   display:flex;flex-direction:column;align-items:center;gap:12px;
   transition:right .28s cubic-bezier(.22,.61,.36,1),opacity .2s ease}
 .dock-btn{position:relative;display:grid;place-items:center;border:0;padding:0;cursor:pointer;border-radius:50%;
@@ -52,7 +53,7 @@ body.al-open .dock-ask{display:none}
    Opens beside the dock, like a notification tray. Quiet like the rest of
    the UI: white, primary for what is moving, ratings colours only for done
    and failed. */
-.act{position:fixed;right:calc(20px + 46px + 14px);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:280;font-family:var(--font)}
+.act{position:fixed;right:calc(20px + 46px + 14px);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:96;font-family:var(--font)}
 body:has(.dock-ask) .act{right:calc(20px + 58px + 14px)}
 body.al-open .act{right:calc(var(--al-width,440px) + 20px + 46px + 14px)}
 .act-panel{display:none;width:360px;max-width:calc(100vw - 32px);max-height:min(70vh,560px);background:var(--white);

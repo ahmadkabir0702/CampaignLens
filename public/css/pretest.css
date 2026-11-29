@@ -10,15 +10,17 @@
 .t-pos{--tone:var(--pos);--tone-bg:var(--pos-bg);--tone-fill:var(--pos)}
 .t-warn{--tone:var(--warn);--tone-bg:var(--warn-bg);--tone-fill:#C4891A}
 .t-neg{--tone:var(--neg);--tone-bg:var(--neg-bg);--tone-fill:var(--neg)}
-.t-na{--tone:var(--ink-300);--tone-bg:var(--canvas-2);--tone-fill:var(--ink-300)}
+.t-na{--tone:var(--ink-500);--tone-bg:var(--canvas-2);--tone-fill:var(--ink-300)}
 .bs-quiet{color:var(--ink-400)}
 .bs-num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* ---------- Page ---------------------------------------------------- */
 .bs-page-head{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;margin-bottom:18px;flex-wrap:wrap}
-.bs-facts{display:flex;flex-wrap:wrap;gap:6px}
-.bs-fact{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:7px;background:var(--canvas);
-  font:400 13px var(--font);color:var(--ink-600)}
+/* Facts about the page, not controls: plain text, so they do not read as
+   filter chips that can be pressed. */
+.bs-facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font:400 13px/20px var(--font);color:var(--ink-600)}
+.bs-fact{display:inline-flex;align-items:center;gap:5px}
+.bs-fact + .bs-fact::before{content:'';width:3px;height:3px;border-radius:50%;background:var(--ink-300);margin:0 10px}
 .bs-fact b{font-weight:500;color:var(--ink-900)}
 .bs-new:disabled{opacity:.45;cursor:default;filter:none}
 .bs-banner{background:var(--warn-bg);color:var(--warn);border-radius:var(--r-btn);padding:10px 14px;font:400 14px/20px var(--font);margin-bottom:16px}
@@ -35,6 +37,9 @@
 .bs-list th{font:400 13px/18px var(--font);color:var(--ink-600);text-align:left;padding:12px 16px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
 .bs-list td{padding:12px 16px;border-bottom:1px solid var(--line-soft);font:400 14px/20px var(--font);color:var(--ink-700);vertical-align:top}
 .bs-list tr:last-child td{border-bottom:0}
+/* Short columns keep to one line; the asset name takes what is left. */
+.bs-list td:not(:first-child){white-space:nowrap}
+.bs-list td:first-child{width:100%;min-width:220px}
 .bs-list tr.is-open{cursor:pointer}
 .bs-list tr.is-open:hover td,.bs-list tr.is-open:focus-visible td{background:var(--canvas-2)}
 .bs-list tr.is-open:focus-visible{outline:none}
