@@ -911,3 +911,31 @@ button.cr2-tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px
 .dd-menu-brand .dd-item-brand .dd-mark{align-self:center}
 .dd-find input,.dd-find input:focus,.dd-find input:hover{border:0!important;box-shadow:none!important;padding:0!important;background:none!important;height:38px!important;outline:none!important}
 .dd-menu-brand .dd-mark img{width:100%!important;height:100%!important;object-fit:contain;object-position:center}
+
+/* ---------- Creative page, in order ---------------------------------- */
+.cv-short{border-radius:14px;background:#F6F7F8;padding:16px 18px}
+.cv-short-k{font:600 12.5px var(--font);color:var(--rw-none)}
+.cv-short p{margin:4px 0 0;font:500 16.5px/25px var(--font);letter-spacing:-.005em;color:var(--ink-900);text-wrap:pretty}
+/* What to change: the action and a preview; the rest on request. */
+.cv-todo .cv-todo-lead{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cv-todo .cv-todo-col p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cv-todo.is-open .cv-todo-lead,.cv-todo.is-open .cv-todo-col p{display:block;-webkit-line-clamp:unset;overflow:visible}
+.cv-todo-foot{margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cv-todo-foot .cv-todo-ev{margin:0}
+.cv-more{margin-left:auto;border:0;background:none;padding:6px 0;font:600 13.5px var(--font);color:var(--primary);cursor:pointer}
+.cv-more:hover{text-decoration:underline}
+.cv-fold .cv-todo{border:0;padding:4px 0 0}
+.cv-fold-lead > .org-summary{font-size:16px}
+/* Platform marks */
+.cv-pi{display:inline-grid;place-items:center;width:24px;height:24px;flex:none}
+.cv-pi svg{display:block}
+.cv-plat{display:flex;align-items:center;gap:10px}
+.cv-plat .cv-pi{width:20px;height:20px}
+.pi{flex:none}
+.plat-ab{width:32px;height:32px;background:none!important;display:grid;place-items:center}
+.plat-row:has(.plat-input:disabled) .plat-ab{opacity:.45}
+.lk-l{display:flex!important;align-items:center;gap:8px}
+.cr2-where{display:flex;align-items:center;gap:6px}
+.cr2-pi{display:inline-grid}
+.cr2-pn,.ms2-pn{display:flex!important;align-items:center;gap:10px}
+.cv-live-row .cv-pi svg{width:24px!important;height:24px!important}

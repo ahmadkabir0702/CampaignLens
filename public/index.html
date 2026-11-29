@@ -210,13 +210,13 @@
     <h3 class="modal-title" id="lk-title">Links</h3>
     <p class="modal-desc" id="lk-desc">Add the post on each platform it went up on.</p>
     <form id="linksForm" onsubmit="saveLinks(event)" novalidate>
-      <label class="field-label" for="lk-ig">Instagram</label>
+      <label class="field-label lk-l" for="lk-ig"><span data-pi="ig" data-pi-size="18" aria-hidden="true"></span>Instagram</label>
       <input type="text" id="lk-ig" class="modal-input plat-input" placeholder="Not posted on Instagram" oninput="lkClearErr('ig')">
       <div class="plat-err" id="lk-ig-err"></div>
-      <label class="field-label" for="lk-tt">TikTok</label>
+      <label class="field-label lk-l" for="lk-tt"><span data-pi="tt" data-pi-size="18" aria-hidden="true"></span>TikTok</label>
       <input type="text" id="lk-tt" class="modal-input plat-input" placeholder="Not posted on TikTok" oninput="lkClearErr('tt')">
       <div class="plat-err" id="lk-tt-err"></div>
-      <label class="field-label" for="lk-fb">Facebook</label>
+      <label class="field-label lk-l" for="lk-fb"><span data-pi="fb" data-pi-size="18" aria-hidden="true"></span>Facebook</label>
       <input type="text" id="lk-fb" class="modal-input plat-input" placeholder="Not posted on Facebook" oninput="lkClearErr('fb')">
       <div class="plat-err" id="lk-fb-err"></div>
       <div id="lk-reason-row" hidden>
@@ -331,21 +331,21 @@
            <div class="ac-sec">Where it is live</div>
            <div class="plat-rows">
              <div class="plat-row">
-               <span class="plat-ab plat-ab-ig" aria-hidden="true">IG</span>
+               <span class="plat-ab" data-pi="ig" data-pi-size="32" aria-hidden="true"></span>
                <input type="text" id="ac-ig" class="modal-input plat-input" placeholder="Instagram link" disabled aria-label="Instagram link"
                       onblur="acCheckOne('ig')" oninput="acClearErr('ig')">
                <label class="tgl" title="Posted on Instagram"><input type="checkbox" id="ac-ig-on" onchange="onPlatToggle('ig')" aria-label="Posted on Instagram"><span class="tgl-track"></span></label>
              </div>
              <div class="plat-err" id="ac-ig-err"></div>
              <div class="plat-row">
-               <span class="plat-ab plat-ab-fb" aria-hidden="true">FB</span>
+               <span class="plat-ab" data-pi="fb" data-pi-size="32" aria-hidden="true"></span>
                <input type="text" id="ac-fb" class="modal-input plat-input" placeholder="Facebook link" disabled aria-label="Facebook link"
                       onblur="acCheckOne('fb')" oninput="acClearErr('fb')">
                <label class="tgl" title="Posted on Facebook"><input type="checkbox" id="ac-fb-on" onchange="onPlatToggle('fb')" aria-label="Posted on Facebook"><span class="tgl-track"></span></label>
              </div>
              <div class="plat-err" id="ac-fb-err"></div>
              <div class="plat-row">
-               <span class="plat-ab plat-ab-tt" aria-hidden="true">TT</span>
+               <span class="plat-ab" data-pi="tt" data-pi-size="32" aria-hidden="true"></span>
                <input type="text" id="ac-tt" class="modal-input plat-input" placeholder="TikTok link" disabled aria-label="TikTok link"
                       onblur="acCheckOne('tt')" oninput="acClearErr('tt')">
                <label class="tgl" title="Posted on TikTok"><input type="checkbox" id="ac-tt-on" onchange="onPlatToggle('tt')" aria-label="Posted on TikTok"><span class="tgl-track"></span></label>
@@ -699,6 +699,7 @@ window.addEventListener('load', () => setTimeout(syncFilterPills, 400));
   <script src="/js/netguard.js"></script>
   <script src="/js/motion.js"></script>
   <script src="/js/links.js"></script>
+  <script src="/js/platform-icons.js"></script>
   <script src="/js/dashboard.js"></script>
   <script src="/js/hub-v2.js"></script>
   <script src="/js/creative-v2.js"></script>

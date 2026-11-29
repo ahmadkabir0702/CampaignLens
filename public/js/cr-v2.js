@@ -187,7 +187,7 @@
           <span class="cr2-id"><b>${msEsc(p.name)}</b><span>${crPlural(p.posts.length, 'post')}${p.latest ? ` · ${p.posts.length > 1 ? 'latest' : 'posted'} ${day(p.latest)}` : ''}</span></span>
         </span>
         <span role="cell" class="n cr2-views">${fmtV(p.views)}</span>
-        <span role="cell" class="cr2-where">${p.platforms.map(pl => pl.label).join(', ') || '–'}</span>
+        <span role="cell" class="cr2-where">${p.platforms.length ? p.platforms.map(pl => `<span class="cr2-pi" title="${pl.label}">${platformIcon(pl.code, 22)}</span>`).join('') : '–'}</span>
         <span role="cell" class="cr2-v">${organicWord(p)}</span>
         <span role="cell" class="cr2-v">${paidWord(p)}</span>
         <span role="cell" class="n cr2-v">${pretest(p)}</span>
@@ -212,9 +212,9 @@
     const posts = p.posts.slice(0, crPanelShown).map(a => {
       const rows = CR_PLATFORMS.filter(pl => a[pl.key] || a[pl.link]).map(pl => {
         const o = a[pl.key];
-        if (!o) return `<div role="row" class="cr2-ptr"><span role="rowheader">${pl.label}</span><span role="cell" class="cr2-pnone">No numbers yet</span></div>`;
+        if (!o) return `<div role="row" class="cr2-ptr"><span role="rowheader" class="cr2-pn">${platformIcon(pl.code, 18)}${pl.label}</span><span role="cell" class="cr2-pnone">No numbers yet</span></div>`;
         return `<div role="row" class="cr2-ptr">
-          <span role="rowheader">${pl.label}</span>
+          <span role="rowheader" class="cr2-pn">${platformIcon(pl.code, 18)}${pl.label}</span>
           <span role="cell" class="n">${fmtV(o.views || o.videoViews || 0)}</span>
           <span role="cell" class="n">${fmtV(o.likes || o.reactions || 0)}</span>
           <span role="cell" class="n">${fmtV(o.comments || 0)}</span>
