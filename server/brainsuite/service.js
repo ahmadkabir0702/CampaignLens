@@ -338,9 +338,9 @@ async function cacheMedia(bsJobId, media) {
   if (r) await r.set(`bs:media:${bsJobId}`, JSON.stringify(media), 'EX', MEDIA_TTL_S);
 }
 
-async function mediaFor(row) {
+async function mediaFor(row, { fresh = false } = {}) {
   const r = getConnection();
-  if (r) {
+  if (r && !fresh) {
     const hit = await r.get(`bs:media:${row.bs_job_id}`);
     if (hit) return JSON.parse(hit);
   }

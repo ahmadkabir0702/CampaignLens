@@ -504,8 +504,23 @@
     return scriptLoads[src];
   }
 
+  // Six stills from the heatmap video, taken on the server (a PDF cannot
+  // play the video). An empty list when the test has no video or it could
+  // not be read; the rest of the PDF does not wait on it.
+  async function heatFrames(job) {
+    if (!job) return [];
+    try {
+      const r = await fetch(`/api/pretest-scores/jobs/${encodeURIComponent(job)}/media/frames`, { credentials: 'same-origin' });
+      if (!r.ok) return [];
+      const j = await r.json();
+      return (j.frames || []).map(f => ({ ...f, total: j.duration }));
+    } catch (e) { return []; }
+  }
+
+  const secs = (t) => (t < 10 ? t.toFixed(1) : String(Math.round(t))).replace(/\.0$/, '') + 's';
+
   // The copy of the report that becomes the PDF (also used by the print fallback).
-  async function buildPdfCopy(host, report, meta) {
+  async function buildPdfCopy(host, report, meta, frames = []) {
     let box = document.getElementById('pt-print');
     if (!box) {
       box = document.createElement('div');
@@ -513,16 +528,28 @@
       document.body.appendChild(box);
     }
     const clone = report.cloneNode(true);
-    // A PDF cannot play video; the stills carry the heatmap instead.
-    clone.querySelectorAll('video, .bs-cap, .bs-pdf-btn').forEach(el => el.remove());
+    // A PDF cannot play video; stills taken from it stand in for it.
+    clone.querySelectorAll('video, .bs-cap, .bs-pdf-btn, .bs-media-sk').forEach(el => el.remove());
     clone.querySelectorAll('details').forEach(d => { d.open = true; });
     // Heatmaps come through this site, so they can be drawn into the PDF.
-    const job = (host.querySelector('.bs-media') || {}).dataset ? host.querySelector('.bs-media').dataset.job : null;
+    const sec = host.querySelector('.bs-media');
+    const job = sec && sec.dataset ? sec.dataset.job : null;
+    const fileUrl = (k) => `/api/pretest-scores/jobs/${encodeURIComponent(job)}/media/file?k=${encodeURIComponent(k)}`;
     clone.querySelectorAll('img[data-k]').forEach(img => {
       img.removeAttribute('loading');
-      if (job) img.src = `/api/pretest-scores/jobs/${encodeURIComponent(job)}/media/file?k=${encodeURIComponent(img.dataset.k)}`;
+      img.removeAttribute('onerror');
+      if (job) img.src = fileUrl(img.dataset.k);
     });
-    clone.querySelectorAll('.bs-media').forEach(sec => { if (!sec.querySelector('img')) sec.remove(); });
+    const media = clone.querySelector('.bs-media');
+    if (media && job && frames.length) {
+      const body = media.querySelector('.bs-media-body') || media;
+      body.insertAdjacentHTML('afterbegin', `<div class="bs-frames-wrap">
+          <div class="bs-frames">${frames.map(f => `<figure><img data-k="${esc(f.k)}" src="${esc(fileUrl(f.k))}" alt="Heatmap at ${esc(secs(f.t))}">
+            <figcaption>${esc(secs(f.t))}</figcaption></figure>`).join('')}</div>
+          <div class="bs-quiet bs-frames-cap">The attention heatmap video at six moments from start to end${frames[0].total ? ` (${esc(secs(frames[0].total))} long)` : ''}. Red is where most people look.</div>
+        </div>`);
+    }
+    if (media && !media.querySelector('img')) media.remove();
     box.innerHTML = `<header class="pt-head">
         <div class="pt-kicker">CampaignLens Pre-testing report</div>
         <h1 class="pt-title">${esc(meta.title || 'Pre-test')}</h1>
@@ -533,6 +560,34 @@
     box.insertAdjacentHTML('beforeend', `<footer class="pt-foot">Downloaded ${esc(when(new Date().toISOString()))} from Campaign Lens.
       The Pre-test Score predicts how well the creative will work before any media spend. It is not a performance result.</footer>`);
     return box;
+  }
+
+  // Images that did not arrive are taken out, so the PDF never has an empty
+  // frame. If none of the heatmaps arrived, the section says so instead of
+  // standing empty under its heading.
+  function dropMissingImages(box) {
+    box.querySelectorAll('img').forEach(img => {
+      if (img.complete && img.naturalWidth > 0) return;
+      const fig = img.closest('figure');
+      (fig || img).remove();
+    });
+    box.querySelectorAll('.bs-frames-wrap').forEach(w => { if (!w.querySelector('img')) w.remove(); });
+    box.querySelectorAll('.bs-media').forEach(sec => {
+      if (sec.querySelector('img')) return;
+      const body = sec.querySelector('.bs-media-body') || sec;
+      body.innerHTML = '<div class="bs-quiet">The heatmaps could not be added to this PDF. They are in the report in Campaign Lens.</div>';
+    });
+  }
+
+  // Lets the browser paint (the Activity bar) before the next heavy step.
+  // A timer too, because a hidden tab never paints.
+  function paint() {
+    return new Promise(r => {
+      let done = false;
+      const go = () => { if (!done) { done = true; r(); } };
+      requestAnimationFrame(() => setTimeout(go, 0));
+      setTimeout(go, 60);
+    });
   }
 
   // SVG drawn into a canvas loses the page's stylesheet, so the colours of
@@ -554,15 +609,15 @@
   }
 
   async function savePdf(box, fileName, onStep = () => {}) {
-    onStep('Loading the PDF tools', 5);
+    onStep('Loading the PDF tools', 8); await paint();
     for (const src of PDF_LIBS) await loadScript(src);
     const { jsPDF } = window.jspdf;
     box.classList.add('pt-pdf');
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      onStep('Loading the heatmaps', 12);
-      await imagesReady(box, 15000);
-      box.querySelectorAll('.bs-media').forEach(sec => { if (!sec.querySelector('img')) sec.remove(); });
+      onStep('Loading the heatmaps', 12); await paint();
+      await imagesReady(box, 20000);
+      dropMissingImages(box);
       inlineSvgStyles(box);
 
       const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
@@ -575,10 +630,14 @@
       for (const el of blocks) {
         onStep(`Drawing section ${done + 1} of ${blocks.length}`, 15 + Math.round((done / blocks.length) * 80));
         done++;
+        await paint();
         const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
         const pxPerMm = canvas.width / CW;
         const hMm = canvas.height / pxPerMm;
-        if (hMm <= BOTTOM - M) {
+        // A list or table that does not fit what is left of the page runs on
+        // to the next one, cut between rows, rather than leaving half a page blank.
+        const runsOn = y + hMm > BOTTOM && BOTTOM - y > 70 && el.querySelector('.bs-fixes, .bs-table, .bs-frames');
+        if (hMm <= BOTTOM - M && !runsOn) {
           if (y + hMm > BOTTOM) { pdf.addPage(); y = M; }
           pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', M, y, CW, hMm);
           y += hMm + GAP;
@@ -594,6 +653,9 @@
           let to = Math.min(canvas.height, from + room);
           if (to < canvas.height) {
             const ok = cuts.filter(c => c > from + 40 && c <= to);
+            // Nothing can be cut cleanly in what is left of this page: start
+            // the next page rather than cut through a row or a picture.
+            if (!ok.length && y > M + 1) { pdf.addPage(); y = M; continue; }
             if (ok.length) to = ok[ok.length - 1];
           }
           const part = document.createElement('canvas');
@@ -655,9 +717,12 @@
     btn.textContent = 'Preparing PDF…';
     let box = null;
     try {
-      step('Loading the heatmaps', 4);
+      step('Loading the heatmaps', 3);
       await loadMedia(host.querySelector ? host : document);
-      box = await buildPdfCopy(host, report, meta);
+      const sec = host.querySelector && host.querySelector('.bs-media');
+      step('Taking stills from the heatmap video', 5);
+      const frames = await heatFrames(sec && sec.dataset ? sec.dataset.job : null);
+      box = await buildPdfCopy(host, report, meta, frames);
       try {
         await savePdf(box, fileName, step);
         box.innerHTML = '';

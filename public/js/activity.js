@@ -2,7 +2,8 @@
  * activity.js — the Activity panel.
  *
  * Long jobs show here, on every page, instead of inside the card or dialog
- * that started them:
+ * that started them. The bell at the bottom right opens it; its badge is
+ * the number of jobs running, or of jobs that finished while it was shut:
  *   pre-tests    from the end of the upload until the report is ready
  *   creatives    from "queued" until the creative is added (or fails)
  *   PDFs         while a report is being drawn and saved
@@ -59,66 +60,146 @@
     } catch (e) { /* nothing kept */ }
   }
 
-  // ── The panel ──────────────────────────────────────────────────────────
-  function root() {
-    let el = document.getElementById('cl-act');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'cl-act';
-      el.className = 'act';
-      el.addEventListener('click', onClick);
-      document.body.appendChild(el);
+  // ── The dock ───────────────────────────────────────────────────────────
+  // Bottom right on every page: the Activity bell, and Ask Lens under it
+  // when this account has it (chat-panel.js puts its button in the same
+  // dock). Built once; updates change the parts that moved, so a step or a
+  // percentage never redraws the card or replays its opening.
+  function dock() {
+    let d = document.getElementById('cl-dock');
+    if (!d) {
+      d = document.createElement('div');
+      d.id = 'cl-dock';
+      d.className = 'cl-dock';
+      document.body.appendChild(d);
     }
-    return el;
+    return d;
   }
 
-  function row(t) {
-    const run = t.state === 'running';
-    const det = run && t.pct != null;
-    const bar = run ? `<div class="act-bar${det ? '' : ' is-busy'}" role="progressbar" aria-label="${esc(t.title)}"
-        ${det ? `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(t.pct)}"` : ''}>
-        <span style="${det ? `width:${Math.max(3, Math.min(100, t.pct))}%` : ''}"></span></div>` : '';
-    const act = t.action && !run ? `<button type="button" class="act-btn" data-act="run" data-id="${esc(t.id)}">${esc(t.action.label)}</button>` : '';
-    return `<li class="act-item is-${t.state}">
-      <span class="act-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[t.kind] || ICON.pdf}</svg></span>
-      <div class="act-body">
-        <div class="act-kind">${esc(KIND_WORD[t.kind] || '')}</div>
-        <div class="act-title">${esc(t.title)}</div>
-        <div class="act-step">${t.state === 'done' ? '<b class="act-ok">✓</b> ' : t.state === 'failed' ? '<b class="act-no">!</b> ' : ''}${esc(t.step || '')}${run && det ? ` <span class="act-pct">${Math.round(t.pct)}%</span>` : ''}</div>
-        ${bar}
-        ${act ? `<div class="act-actions">${act}</div>` : ''}
-      </div>
-      ${run ? '' : `<button type="button" class="act-x" data-act="dismiss" data-id="${esc(t.id)}" aria-label="Dismiss">×</button>`}
-    </li>`;
-  }
+  const BELL = '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>';
+  let justOpened = false;
+  let el = null, bell = null, panel = null, listEl = null, foot = null, unseen = 0;
 
-  function render() {
-    const el = root();
-    const oldList = el.querySelector('.act-list');
-    const scroll = oldList ? oldList.scrollTop : 0;
-    const list = [...tasks.values()].sort((a, b) => (a.state === 'running') - (b.state === 'running') || a.startedAt - b.startedAt).reverse();
-    const running = list.filter(t => t.state === 'running').length;
-    const finished = list.length - running;
-    el.hidden = !list.length && !expanded;
-    el.classList.toggle('is-open', expanded);
-    const badge = document.getElementById('act-nav-count');
-    if (badge) { badge.textContent = running ? String(running) : ''; badge.hidden = !running; }
-    const pill = running ? `<span class="act-spin" aria-hidden="true"></span>${running} in progress`
-      : `<span class="act-dot" aria-hidden="true"></span>Activity${finished ? ` · ${finished} done` : ''}`;
+  function build() {
+    if (el) return;
+    el = document.createElement('div');
+    el.id = 'cl-act';
+    el.className = 'act';
     el.innerHTML = `
-      <button type="button" class="act-pill" data-act="toggle" aria-expanded="${expanded}" aria-controls="act-panel">${pill}</button>
       <section class="act-panel" id="act-panel" role="region" aria-label="Activity" aria-live="polite">
         <header class="act-head">
           <span class="act-h">Activity</span>
           <button type="button" class="act-min" data-act="toggle" aria-label="Minimise">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
         </header>
-        <ul class="act-list">${list.map(row).join('') || '<li class="act-empty">Nothing in progress.</li>'}</ul>
-        ${finished ? '<footer class="act-foot"><button type="button" class="act-link" data-act="clear">Clear finished</button></footer>' : ''}
+        <ul class="act-list"></ul>
+        <footer class="act-foot" hidden><button type="button" class="act-link" data-act="clear">Clear finished</button></footer>
       </section>`;
-    // Updates arrive every few seconds; keep the reader's place in the list.
-    const list2 = el.querySelector('.act-list');
-    if (list2 && scroll) list2.scrollTop = scroll;
+    el.addEventListener('click', onClick);
+    document.body.appendChild(el);
+    panel = el.querySelector('.act-panel');
+    listEl = el.querySelector('.act-list');
+    foot = el.querySelector('.act-foot');
+
+    bell = document.createElement('button');
+    bell.type = 'button';
+    bell.className = 'dock-btn act-bell';
+    bell.dataset.act = 'toggle';
+    bell.setAttribute('aria-controls', 'act-panel');
+    bell.innerHTML = `<svg class="act-bell-ic" viewBox="0 0 24 24" aria-hidden="true">${BELL}</svg>
+      <span class="act-ring" aria-hidden="true"></span>
+      <span class="act-count" hidden></span>
+      <span class="dock-tip" aria-hidden="true">Activity</span>`;
+    bell.addEventListener('click', onClick);
+    const d = dock();
+    d.insertBefore(bell, d.firstChild);
+  }
+
+  // One row, created once and then only changed where it differs.
+  function makeRow(t) {
+    const li = document.createElement('li');
+    li.dataset.id = t.id;
+    li.innerHTML = `
+      <span class="act-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[t.kind] || ICON.pdf}</svg></span>
+      <div class="act-body">
+        <div class="act-kind"></div>
+        <div class="act-title"></div>
+        <div class="act-step"><b class="act-mark"></b><span class="act-step-text"></span> <span class="act-pct"></span></div>
+        <div class="act-bar" role="progressbar"><span></span></div>
+        <div class="act-actions" hidden><button type="button" class="act-btn" data-act="run"></button></div>
+      </div>
+      <button type="button" class="act-x" data-act="dismiss" aria-label="Dismiss">×</button>`;
+    li.querySelector('.act-btn').dataset.id = t.id;
+    li.querySelector('.act-x').dataset.id = t.id;
+    return li;
+  }
+  const setText = (n, v) => { if (n.textContent !== v) n.textContent = v; };
+
+  function paintRow(li, t) {
+    const run = t.state === 'running';
+    const det = run && t.pct != null;
+    const cls = `act-item is-${t.state}`;
+    if (li.className !== cls) li.className = cls;
+    setText(li.querySelector('.act-kind'), KIND_WORD[t.kind] || '');
+    setText(li.querySelector('.act-title'), t.title || '');
+    const mark = li.querySelector('.act-mark');
+    setText(mark, t.state === 'done' ? '✓ ' : t.state === 'failed' ? '! ' : '');
+    mark.className = 'act-mark ' + (t.state === 'done' ? 'act-ok' : t.state === 'failed' ? 'act-no' : '');
+    setText(li.querySelector('.act-step-text'), t.step || '');
+    setText(li.querySelector('.act-pct'), det ? `${Math.round(t.pct)}%` : '');
+    const bar = li.querySelector('.act-bar');
+    bar.hidden = !run;
+    bar.classList.toggle('is-busy', run && !det);
+    bar.setAttribute('aria-label', t.title || '');
+    if (det) {
+      bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+      bar.setAttribute('aria-valuenow', String(Math.round(t.pct)));
+      bar.firstElementChild.style.width = `${Math.max(3, Math.min(100, t.pct))}%`;
+    } else {
+      bar.removeAttribute('aria-valuenow');
+      bar.firstElementChild.style.width = '';
+    }
+    const acts = li.querySelector('.act-actions');
+    const show = !!(t.action && !run);
+    acts.hidden = !show;
+    if (show) setText(acts.firstElementChild, t.action.label);
+    li.querySelector('.act-x').hidden = run;
+  }
+
+  function render() {
+    build();
+    const list = [...tasks.values()].sort((a, b) => (a.state === 'running') - (b.state === 'running') || a.startedAt - b.startedAt).reverse();
+    const running = list.filter(t => t.state === 'running').length;
+    const finished = list.length - running;
+
+    // Rows: add the new, drop the gone, change the rest in place.
+    const have = new Map([...listEl.querySelectorAll('li[data-id]')].map(li => [li.dataset.id, li]));
+    const empty = listEl.querySelector('.act-empty');
+    list.forEach((t, i) => {
+      let li = have.get(t.id);
+      if (!li) li = makeRow(t);
+      have.delete(t.id);
+      paintRow(li, t);
+      // Move only when out of place: moving a row restarts its bar.
+      if (listEl.children[i] !== li) listEl.insertBefore(li, listEl.children[i] || null);
+    });
+    have.forEach(li => li.remove());
+    if (!list.length && !empty) listEl.insertAdjacentHTML('beforeend', '<li class="act-empty">Nothing in progress.</li>');
+    if (list.length && empty) empty.remove();
+    foot.hidden = !finished;
+
+    if (expanded) unseen = 0;
+    el.classList.toggle('is-open', expanded);
+    bell.setAttribute('aria-expanded', String(expanded));
+    bell.classList.toggle('is-busy', running > 0);
+    bell.classList.toggle('is-unseen', !running && unseen > 0);
+    bell.classList.toggle('is-on', expanded);
+    const count = bell.querySelector('.act-count');
+    const n = running || unseen;
+    setText(count, n ? String(n) : '');
+    count.hidden = !n;
+    bell.setAttribute('aria-label', running ? `Activity: ${running} in progress`
+      : unseen ? `Activity: ${unseen} finished` : 'Activity');
   }
 
   function onClick(e) {
@@ -139,7 +220,7 @@
   function start({ id, kind, title, step = '', pct = null, ref = null, show = true }) {
     const key = id || `${kind}-${now()}-${Math.random().toString(36).slice(2, 7)}`;
     tasks.set(key, { id: key, kind, title, step, pct, ref, state: 'running', action: null, startedAt: now(), updatedAt: now() });
-    if (show) expanded = true;
+    if (show) { expanded = true; justOpened = true; setTimeout(() => { justOpened = false; }, 0); }
     save(); render();
     return key;
   }
@@ -153,6 +234,7 @@
     const t = tasks.get(id);
     if (!t) return;
     Object.assign(t, { state: 'done', step, action, pct: 100, updatedAt: now() });
+    if (!expanded) { unseen++; nudge(); }
     stop(id); save(); render();
     if (autoClear) setTimeout(() => { const x = tasks.get(id); if (x && x.state === 'done') { tasks.delete(id); save(); render(); } }, autoClear);
   }
@@ -160,7 +242,15 @@
     const t = tasks.get(id);
     if (!t) return;
     Object.assign(t, { state: 'failed', step: step || 'Did not finish', action, updatedAt: now() });
+    if (!expanded) { unseen++; nudge(); }
     stop(id); save(); render();
+  }
+  // The bell rings once when something finishes out of sight.
+  function nudge() {
+    if (!bell) return;
+    bell.classList.remove('is-ring');
+    void bell.offsetWidth;
+    bell.classList.add('is-ring');
   }
   function stop(id) { clearTimeout(timers[id]); delete timers[id]; }
   function again(id, fn, ms) {
@@ -248,6 +338,16 @@
     render();
     resume();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+    // Like any popover: a click elsewhere or Escape puts it away. The click
+    // that started a job (and opened the panel) does not count.
+    document.addEventListener('click', (e) => {
+      if (!expanded || justOpened) return;
+      if (el.contains(e.target) || bell.contains(e.target)) return;
+      expanded = false; render();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && expanded) { expanded = false; render(); bell.focus(); }
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

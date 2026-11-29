@@ -11,7 +11,8 @@
  *   DELETE /api/pretests/:id             cancel an upload, or delete a report now
  *   GET    /api/pretest-scores/creative/:id    a creative's Pre-test Score
  *   GET    /api/pretest-scores/jobs/:id/media  fresh image and video links
- *   GET    /api/pretest-scores/jobs/:id/media/file?k=  one heatmap image, through this site (for the PDF)
+ *   GET    /api/pretest-scores/jobs/:id/media/frames  six stills from the heatmap video (for the PDF)
+ *   GET    /api/pretest-scores/jobs/:id/media/file?k=  one heatmap image or still, through this site (for the PDF)
  *   GET    /api/pretest-scores/usage           this month's tests (internal users)
  *   GET    /api/lens/creative/:id              a creative's Sound and Funnel fit
  *
@@ -22,6 +23,7 @@ const { query, assertBrandAllowed } = require('../../db');
 const store = require('./store');
 const service = require('./service');
 const lensStore = require('../lens/store');
+const frames = require('./frames');
 const { BUSINESS_GROUPS, CATEGORIES, LANGUAGES, CHANNELS } = require('./briefing');
 
 const { HttpError } = service;
@@ -224,25 +226,68 @@ module.exports = function mountBrainsuite(app) {
   // One heatmap image, fetched here and passed on, so the PDF can draw it:
   // a browser will not let a page copy pixels from another site's image.
   // Only the images of a test the person can open, by name, never a URL.
+  // The test whose images these are (a reused score points at the one that ran).
+  async function mediaRow(req) {
+    let row = await store.getJob(req.params.id);
+    if (!row) throw new HttpError(404, 'Test not found.');
+    assertBrandAllowed(req.session, row.brand_id);
+    if (row.status !== 'succeeded') throw new HttpError(409, 'This test has no report.');
+    if (!row.bs_job_id && row.reused_from) row = (await store.getJob(row.reused_from)) || row;
+    if (!row.bs_job_id) throw new HttpError(404, 'No images for this test.');
+    return row;
+  }
+
+  // Links that ran out (or a cache older than the link) get one fresh try.
+  async function withFreshLinks(row, fn) {
+    try { return await fn(await service.mediaFor(row)); }
+    catch (e) {
+      if (!e.upstream || ![401, 403, 404, 410].includes(e.upstream)) throw e;
+      return fn(await service.mediaFor(row, { fresh: true }));
+    }
+  }
+
+  // Six stills from the heatmap video, for the PDF: when they were taken.
+  app.get('/api/pretest-scores/jobs/:id/media/frames', async (req, res) => {
+    try {
+      const row = await mediaRow(req);
+      const out = await withFreshLinks(row, async (m) => {
+        if (!m.heatmovie || !/^https:\/\//i.test(m.heatmovie)) return { duration: null, frames: [] };
+        const f = await frames.heatFrames(row.bs_job_id, m.heatmovie);
+        return { duration: f.duration, frames: f.frames.map((x, i) => ({ k: `frame${i}`, t: x.t })) };
+      });
+      res.json(out);
+    } catch (err) {
+      console.warn(`[brainsuite] heatmap frames ${req.params.id}: ${err.message}`);
+      res.json({ duration: null, frames: [], error: 'The heatmap video could not be turned into stills.' });
+    }
+  });
+
   app.get('/api/pretest-scores/jobs/:id/media/file', async (req, res) => {
     try {
       const k = String(req.query.k || '');
-      if (!/^(montage|still[0-9])$/.test(k)) throw new HttpError(400, 'Unknown image.');
-      let row = await store.getJob(req.params.id);
-      if (!row) throw new HttpError(404, 'Test not found.');
-      assertBrandAllowed(req.session, row.brand_id);
-      if (row.status !== 'succeeded') throw new HttpError(409, 'This test has no report.');
-      if (!row.bs_job_id && row.reused_from) row = (await store.getJob(row.reused_from)) || row;
-      if (!row.bs_job_id) throw new HttpError(404, 'No images for this test.');
-      const m = await service.mediaFor(row);
-      const url = k === 'montage' ? m.montage : ((m.stills || [])[Number(k.slice(5))] || {}).url;
-      if (!url || !/^https:\/\//i.test(url)) throw new HttpError(404, 'Image not available.');
-      const r = await require('axios').get(url, { responseType: 'arraybuffer', timeout: 30000, maxContentLength: 15 * 1024 * 1024, maxRedirects: 2 });
-      const type = String(r.headers['content-type'] || '');
-      if (!/^image\/(png|jpe?g|webp|gif)/i.test(type)) throw new HttpError(502, 'Not an image.');
-      res.set({ 'Content-Type': type, 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff' });
-      res.send(Buffer.from(r.data));
-    } catch (err) { send(res, err, 'media file'); }
+      if (!/^(montage|still[0-9]|frame[0-9])$/.test(k)) throw new HttpError(400, 'Unknown image.');
+      const row = await mediaRow(req);
+      const img = await withFreshLinks(row, async (m) => {
+        if (k.startsWith('frame')) {
+          if (!m.heatmovie || !/^https:\/\//i.test(m.heatmovie)) throw new HttpError(404, 'No heatmap video.');
+          const f = await frames.heatFrames(row.bs_job_id, m.heatmovie);
+          const x = f.frames[Number(k.slice(5))];
+          if (!x) throw new HttpError(404, 'Image not available.');
+          return { type: 'image/jpeg', buf: x.buf };
+        }
+        const url = k === 'montage' ? m.montage : ((m.stills || [])[Number(k.slice(5))] || {}).url;
+        if (!url || !/^https:\/\//i.test(url)) throw new HttpError(404, 'Image not available.');
+        return frames.fetchImage(url);
+      });
+      res.set({ 'Content-Type': img.type, 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff' });
+      res.send(img.buf);
+    } catch (err) {
+      if (err.upstream) {
+        console.warn(`[brainsuite] media file ${req.params.id} ${req.query.k}: ${err.message}`);
+        return res.status(502).json({ error: 'The image could not be fetched.' });
+      }
+      send(res, err, 'media file');
+    }
   });
 
   app.get('/api/pretest-scores/jobs/:id/media', async (req, res) => {
