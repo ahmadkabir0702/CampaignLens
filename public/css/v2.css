@@ -889,12 +889,12 @@ button.cr2-tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px
 #brand-switcher-ui .dd-menu .dd-brand-name{color:var(--ink-900)!important}
 /* In the menu: the logo straight on the menu, no tile, then the name. */
 .dd-menu-brand{max-height:min(70vh,560px);overflow-y:auto;padding:8px!important;border-radius:14px!important}
-.dd-menu-brand .dd-item-brand{height:44px;padding:0 10px;gap:12px;border-radius:9px}
+.dd-menu-brand .dd-item-brand{height:48px;padding:0 10px;gap:12px;border-radius:9px}
 .dd-menu-brand .dd-item-brand:hover,.dd-menu-brand .dd-item-brand:focus-visible{background:#F6F7F8}
 .dd-menu-brand .dd-item-brand.on{background:#F1F3F5}
 .dd-menu-brand .dd-item-brand.on .dd-brand-name{font-weight:600}
-.dd-menu-brand .dd-mark{width:44px;height:28px;border-radius:0;background:none;overflow:visible}
-.dd-menu-brand .dd-mark-mono{width:28px;height:28px;border-radius:8px;background:var(--navy);margin:0 8px}
+.dd-menu-brand .dd-mark{width:36px;height:36px;border-radius:10px;background:#E9EEF1;padding:5px;box-sizing:border-box;overflow:hidden}
+.dd-menu-brand .dd-mark-mono{background:var(--navy)}
 .dd-menu-brand .dd-item-brand .dd-brand-name{font-size:14px}
 .dd-find{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;margin-bottom:4px;border-radius:10px;background:#F6F7F8;position:sticky;top:-8px;z-index:1}
 .dd-find svg{width:15px;height:15px;fill:none;stroke:var(--rw-none);stroke-width:2;stroke-linecap:round;flex:none}
@@ -910,4 +910,4 @@ button.cr2-tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px
 .dd-menu-brand .dd-item-brand{display:flex!important;align-items:center!important;width:100%}
 .dd-menu-brand .dd-item-brand .dd-mark{align-self:center}
 .dd-find input,.dd-find input:focus,.dd-find input:hover{border:0!important;box-shadow:none!important;padding:0!important;background:none!important;height:38px!important;outline:none!important}
-.dd-menu-brand .dd-mark img{width:44px!important;height:28px!important;object-fit:contain;object-position:center}
+.dd-menu-brand .dd-mark img{width:100%!important;height:100%!important;object-fit:contain;object-position:center}
