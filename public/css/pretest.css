@@ -265,10 +265,17 @@ figcaption{font:400 12.5px/18px var(--font);color:var(--ink-600);margin-top:4px}
 #pt-print .bs-bar{padding:2px 0}
 #pt-print .bs-bar-track{background:#fff}
 #pt-print .bs-fix{background:#fff;break-inside:avoid;page-break-inside:avoid}
-#pt-print .bs-stills{grid-template-columns:repeat(4,1fr)}
-#pt-print .bs-stills img{aspect-ratio:9/16}
-#pt-print figure{break-inside:avoid;page-break-inside:avoid}
-#pt-print .bs-montage img{max-height:120mm;object-fit:contain;background:#fff}
+/* The PDF drawing cannot crop (object-fit), so pictures keep their own
+   shape there instead of being squeezed into a box. */
+#pt-print .bs-stills{grid-template-columns:repeat(4,1fr);align-items:start}
+#pt-print .bs-stills img,#pt-print .bs-montage img{aspect-ratio:auto;height:auto;max-height:none;object-fit:fill}
+#pt-print figure{break-inside:avoid;page-break-inside:avoid;margin:0}
+#pt-print figcaption{font:400 11.5px/15px var(--font);color:var(--ink-600);margin-top:4px}
+/* Six stills from the heatmap video (PDF only). */
+.bs-frames{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start}
+.bs-frames img{display:block;width:100%;height:auto;border-radius:var(--r-btn);background:var(--canvas)}
+.bs-frames figcaption{text-align:center}
+.bs-frames-cap{margin-top:8px;font-size:12px}
 #pt-print .bs-all summary{cursor:default}
 #pt-print .bs-all summary::after{content:''}
 #pt-print .bs-table{margin-bottom:12px}

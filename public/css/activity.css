@@ -1,20 +1,60 @@
-/* ---------- Activity panel ------------------------------------------------
-   Bottom right on every page. A pill while minimised; a card listing every
-   job when open. Quiet like the rest of the UI: white, primary for what is
-   moving, ratings colours only for done and failed. */
-.act{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:280;
-  display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:var(--font)}
-.act[hidden]{display:none}
-.act-pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--line);
-  border-radius:var(--r-pill);background:var(--white);color:var(--ink-900);font:500 13px/1 var(--font);
-  box-shadow:var(--shadow-card);cursor:pointer}
-.act-pill:hover{border-color:var(--sel-line)}
-.act-pill:focus-visible,.act button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-.act.is-open .act-pill{display:none}
-.act-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--sel-line);border-top-color:var(--primary);animation:act-spin .9s linear infinite}
-.act-dot{width:8px;height:8px;border-radius:50%;background:var(--ink-300)}
+/* ---------- Floating dock ---------------------------------------------------
+   Bottom right on every page: the Activity bell, and the Ask Lens button
+   under it when the account has Ask Lens. The bell's badge counts jobs
+   running (or finished while the panel was shut); a ring turns round it
+   while anything is running. Ask Lens is the bigger, primary button. */
+.cl-dock{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:290;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  transition:right .28s cubic-bezier(.22,.61,.36,1),opacity .2s ease}
+.dock-btn{position:relative;display:grid;place-items:center;border:0;padding:0;cursor:pointer;border-radius:50%;
+  font-family:var(--font);-webkit-tap-highlight-color:transparent;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+.dock-btn:hover{transform:translateY(-1px)}
+.dock-btn:active{transform:scale(.96)}
+.dock-btn:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.dock-tip{position:absolute;right:calc(100% + 10px);top:50%;translate:0 -50%;white-space:nowrap;pointer-events:none;
+  padding:6px 10px;border-radius:7px;background:var(--ink-900);color:#fff;font:500 12px/1 var(--font);
+  opacity:0;transform:translateX(4px);transition:opacity .15s ease,transform .15s ease}
+.dock-btn:hover .dock-tip,.dock-btn:focus-visible .dock-tip{opacity:1;transform:none}
+.act-bell.is-on .dock-tip{opacity:0}
+
+.act-bell{width:46px;height:46px;background:var(--white);color:var(--ink-700);
+  box-shadow:0 0 0 1px var(--line),var(--shadow-card)}
+.act-bell:hover{color:var(--primary);box-shadow:0 0 0 1px var(--sel-line),var(--shadow-pop)}
+.act-bell.is-on{background:var(--sel);color:var(--primary);box-shadow:0 0 0 1px var(--sel-line),var(--shadow-card)}
+.act-bell-ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 15%}
+.act-bell.is-ring .act-bell-ic{animation:act-ring 0.9s ease}
+@keyframes act-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+.act-ring{position:absolute;inset:-3px;border-radius:50%;border:2px solid transparent;opacity:0;pointer-events:none}
+.act-bell.is-busy .act-ring{opacity:1;border-top-color:var(--primary);border-right-color:color-mix(in srgb,var(--primary) 35%,transparent);
+  animation:act-spin 1.1s linear infinite}
+.act-count{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:var(--r-pill);
+  background:var(--primary);color:#fff;font:600 11px/19px var(--font);text-align:center;box-shadow:0 0 0 2px var(--white)}
+.act-bell.is-unseen .act-count{background:var(--neg)}
+.act-count[hidden]{display:none}
 @keyframes act-spin{to{transform:rotate(360deg)}}
 
+/* Ask Lens: built by chat-panel.js into the dock. */
+.dock-ask{width:58px;height:58px;background:var(--primary);color:#fff;
+  box-shadow:0 10px 24px -8px color-mix(in srgb,var(--primary) 70%,transparent),0 2px 6px rgba(17,19,24,.12)}
+.dock-ask:hover{box-shadow:0 14px 28px -8px color-mix(in srgb,var(--primary) 75%,transparent),0 2px 6px rgba(17,19,24,.14)}
+.dock-ask .al-mark{width:36px;height:36px}
+.dock-ask:hover .al-mark .al-mark-turn{transform:rotate(60deg)}
+.dock-ask:hover .al-mark .al-mark-iris{transform:scale(.8)}
+/* With Ask Lens open its panel takes the right edge: the dock moves beside
+   it and the Ask Lens button, now redundant, steps out. */
+body.al-open .cl-dock{right:calc(var(--al-width,440px) + 20px)}
+body.al-open .dock-ask{display:none}
+@media (max-width:900px){body.al-open .cl-dock{opacity:0;pointer-events:none}}
+@media (prefers-reduced-motion:reduce){.cl-dock,.dock-btn,.dock-tip{transition:none}.act-bell.is-ring .act-bell-ic,.act-bell.is-busy .act-ring{animation:none}}
+@media print{.cl-dock,.act{display:none!important}}
+
+/* ---------- Activity panel ------------------------------------------------
+   Opens beside the dock, like a notification tray. Quiet like the rest of
+   the UI: white, primary for what is moving, ratings colours only for done
+   and failed. */
+.act{position:fixed;right:calc(20px + 46px + 14px);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:280;font-family:var(--font)}
+body:has(.dock-ask) .act{right:calc(20px + 58px + 14px)}
+body.al-open .act{right:calc(var(--al-width,440px) + 20px + 46px + 14px)}
 .act-panel{display:none;width:360px;max-width:calc(100vw - 32px);max-height:min(70vh,560px);background:var(--white);
   border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden;flex-direction:column}
 .act.is-open .act-panel{display:flex}
@@ -36,7 +76,8 @@
 .act-body{flex:1;min-width:0}
 .act-kind{font:500 11px/14px var(--font);color:var(--ink-500)}
 .act-title{font:500 13px/18px var(--font);color:var(--ink-900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:22px}
-.act-step{font:400 12.5px/17px var(--font);color:var(--ink-600);margin-top:2px}
+.act-step{font:400 12.5px/17px var(--font);color:var(--ink-600);margin-top:2px;font-variant-numeric:tabular-nums}
+.act-bar[hidden],.act-actions[hidden],.act-x[hidden],.act-foot[hidden]{display:none}
 .act-pct{color:var(--ink-400)}
 .act-ok{color:var(--pos)} .act-no{color:var(--neg)}
 .act-bar{height:6px;margin-top:8px;border-radius:var(--r-pill);background:var(--canvas);overflow:hidden;position:relative}
@@ -55,15 +96,14 @@
 .act-link{border:0;background:none;color:var(--ink-600);font:500 12.5px/1 var(--font);cursor:pointer;padding:4px 0}
 .act-link:hover{color:var(--primary)}
 
-/* Sidebar entry: opens the panel; the count is jobs still running. */
-.act-nav{display:flex;align-items:center;justify-content:center;gap:8px}
-.act-nav-count{min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--primary);color:#fff;
-  font:500 11px/18px var(--font);text-align:center}
-.act-nav-count[hidden]{display:none}
-
-/* The toast sits above the panel's pill. */
+/* The toast sits above the dock. */
 .cl-toast{z-index:300}
-@media (max-width:640px){.act{right:12px;left:12px;align-items:stretch}.act-pill{align-self:flex-end}.act-panel{width:auto}}
+@media (max-width:640px){
+  .cl-dock{right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  .act,body:has(.dock-ask) .act{right:12px;left:12px;bottom:calc(14px + 46px + 12px + 58px + 12px + env(safe-area-inset-bottom,0px))}
+  body:not(:has(.dock-ask)) .act{bottom:calc(14px + 46px + 12px + env(safe-area-inset-bottom,0px))}
+  .act-panel{width:auto}
+}
 
 /* Add creative: hand-off once the creative is queued. */
 .ac-queued-note.is-act{display:flex;gap:8px;align-items:flex-start}

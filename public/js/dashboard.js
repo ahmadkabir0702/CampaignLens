@@ -365,8 +365,7 @@ function applyFeatures() {
   if (FEATURES.repurpose && typeof Repurpose !== 'undefined' && !applyFeatures.rpUp) { applyFeatures.rpUp = true; Repurpose.init(); }
   if (FEATURES.askLens && typeof AskLens !== 'undefined' && !applyFeatures.askLensUp) {
     applyFeatures.askLensUp = true;
-    AskLens.init({ mountButton: document.querySelector('.topbar-right'),
-                   mountHero: document.getElementById('page-creatives') });
+    AskLens.init({ mountHero: document.getElementById('page-creatives') });
   }
 }
 

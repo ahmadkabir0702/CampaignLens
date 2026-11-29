@@ -11,9 +11,10 @@
  *   AskLens.init({
  *     getBrand:     function () { return currentBrand; },
  *     getRangeDays: function () { return currentRangeDays; },
- *     mountButton:  document.querySelector('.topbar-actions'),
+ *     mountHero:    document.getElementById('page-creatives'),
  *   });
  *
+ * The button floats at the bottom right (#cl-dock, shared with Activity).
  * Call AskLens.onBrandChange() from your existing brand switcher so the
  * panel resets its session to the new brand.
  */
@@ -210,19 +211,27 @@
     return panel;
   }
 
-  function buildToggle(mount) {
-    var btn = el('button', 'al-btn-outline al-toggle');
-    btn.innerHTML = lensMark(18) + '<span>Ask Lens</span>';
+  // The Ask Lens button floats at the bottom right with the Activity bell,
+  // so it is in reach on every page, not only at the foot of the sidebar.
+  function buildToggle() {
+    var dock = document.getElementById('cl-dock');
+    if (!dock) {
+      dock = el('div', 'cl-dock');
+      dock.id = 'cl-dock';
+      document.body.appendChild(dock);
+    }
+    var btn = el('button', 'dock-btn dock-ask');
     btn.type = 'button';
+    btn.setAttribute('aria-label', 'Ask Lens');
+    btn.innerHTML = lensMark(36) + '<span class="dock-tip" aria-hidden="true">Ask Lens</span>';
     btn.addEventListener('click', function () { state.open ? close() : open(); });
-    (mount || document.body).appendChild(btn);
+    dock.appendChild(btn);
     return btn;
   }
 
   // ---- The Ask Lens bar on the Creative Hub ----------------------
   //
-  // The panel's button sits at the foot of the sidebar, where it is easy to
-  // miss. This puts the question box itself at the top of the home page:
+  // Besides the floating button, this puts the question box itself at the top of the home page:
   // type and press Ask, and the panel opens with the question already
   // asked. Three starter questions sit under it.
   function brandName() {
@@ -850,7 +859,7 @@
     if (sel) sel.addEventListener('change', function () { onBrandChange(); });
 
     buildPanel();
-    buildToggle(opts.mountButton);
+    buildToggle();
     buildHero(opts.mountHero);
 
     document.addEventListener('keydown', function (e) {
