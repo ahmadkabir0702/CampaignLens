@@ -196,4 +196,83 @@
     ${list.length > shown.length ? `<div class="cr-more"><button class="cr-more-btn" onclick="showMoreCreators()">Show more</button>
       <span>Showing ${shown.length} of ${list.length}</span></div>` : ''}`;
   };
+
+  // ── The profile panel ────────────────────────────────────────────────
+  window.crRenderDetail = function (name) {
+    const p = crProfiles(crPosts()).find(x => x.name === name);
+    if (!p) return;
+    const v = CR_VIEWS[CR.view];
+    const word = (g) => isG(g) ? `<span class="${GRADE[g]}">${g}</span>` : `<span class="rw-none">${msEsc(g && g !== 'Invalid' ? stateShort(g) : 'Not rated')}</span>`;
+    const paid = p.posts.filter(d => d.boostState !== 'never' || d.isBoosted);
+    const pm = { Good: 0, Average: 0, Poor: 0 };
+    paid.forEach(d => { if (isG(d.cqr)) pm[d.cqr]++; });
+    const ver = (k, val, sub, tint) => `<div class="cv-ver ${tint || ''}"><div class="cv-ver-k">${k}</div><div class="cv-ver-v">${val}</div><div class="cv-ver-s">${sub}</div></div>`;
+    const gShare = crGoodShare(p.mix);
+
+    const posts = p.posts.slice(0, crPanelShown).map(a => {
+      const rows = CR_PLATFORMS.filter(pl => a[pl.key] || a[pl.link]).map(pl => {
+        const o = a[pl.key];
+        if (!o) return `<div role="row" class="cr2-ptr"><span role="rowheader">${pl.label}</span><span role="cell" class="cr2-pnone">No numbers yet</span></div>`;
+        return `<div role="row" class="cr2-ptr">
+          <span role="rowheader">${pl.label}</span>
+          <span role="cell" class="n">${fmtV(o.views || o.videoViews || 0)}</span>
+          <span role="cell" class="n">${fmtV(o.likes || o.reactions || 0)}</span>
+          <span role="cell" class="n">${fmtV(o.comments || 0)}</span>
+          <span role="cell" class="n">${fmtV(o.shares || 0)}</span>
+          <span role="cell" class="n">${o.avgWatchTime ? Number(o.avgWatchTime).toFixed(1) + 's' : '–'}</span>
+          <span role="cell" class="n cr2-pr">${word(o.cqr)}</span>
+        </div>`;
+      }).join('');
+      const split = (a.paidRatings || []).filter(r => isG(r.cqr));
+      const paidLine = split.length > 1 && new Set(split.map(r => r.cqr)).size > 1
+        ? split.map(r => `${r.platform === 'meta' ? 'Meta' : 'TikTok'} ${word(r.cqr)}`).join('<span class="cr2-sep">, </span>')
+        : (a.boostState !== 'never' || a.isBoosted) ? word(a.cqr) : '<span class="rw-none">Not on paid</span>';
+      const meta = [day(a.date), a.campaign, a.isStatic ? (a.slideCount > 1 ? `${a.slideCount} slides` : 'Photo') : (a.duration ? `${Math.round(a.duration)}s video` : 'Video')].filter(Boolean);
+      return `<article class="cr2-post">
+        <div class="cr2-post-head">
+          <span class="cr2-img">${a.thumbnail ? `<img src="${msEsc(a.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+          <div class="cr2-post-id"><b>${msEsc(typeof creativeName === 'function' ? creativeName(a) : (a.short || a.id))}</b><span>${msEsc(meta.join(' · '))}</span>
+            <span class="cr2-post-paid">Paid: ${paidLine}</span></div>
+          <button type="button" class="cv-btn cr2-open" onclick="selectCard(${crArg(a.id)})">Open creative</button>
+        </div>
+        ${rows ? `<div class="cr2-ptable" role="table" aria-label="Organic, by platform">
+          <div role="row" class="cr2-ptr cr2-pth"><span role="columnheader">Platform</span><span role="columnheader" class="n">Views</span><span role="columnheader" class="n">Likes</span>
+            <span role="columnheader" class="n">Comments</span><span role="columnheader" class="n">Shares</span><span role="columnheader" class="n">Avg watch</span><span role="columnheader" class="n">Rating</span></div>
+          ${rows}</div>` : ''}
+        ${a.contentHook ? `<p class="cr2-hook"><b>Hook</b> ${msEsc(a.contentHook)}</p>` : ''}
+      </article>`;
+    }).join('');
+    const more = p.posts.length > crPanelShown ? `<div class="cr-more"><button class="cr-more-btn" onclick="crShowMorePosts(${crArg(p.name)})">Show more posts</button>
+      <span>Showing ${crPanelShown} of ${p.posts.length}</span></div>` : '';
+    const url = safeUrl(p.profileUrl);
+    const panel = document.getElementById('creativeModalContent');
+    panel.classList.add('cv-modal');
+    panel.innerHTML = `<div class="cm-body cv">
+      <div class="detail-header cv-top">
+        <button type="button" class="cv-crumb" onclick="closeCreativeModal({target:{id:'creativeModalOverlay'}})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>${v.label}</button>
+        <div class="detail-nav cv-nav"><button type="button" class="detail-step cv-x" aria-label="Close" onclick="closeCreativeModal({target:{id:'creativeModalOverlay'}})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      </div>
+      <header class="cv-head">
+        <div class="cv-kick"><span class="cv-type">${v.title}</span><span>${crPlural(p.posts.length, 'post')} · ${p.platforms.map(pl => pl.label).join(', ')}</span></div>
+        <h1 class="cv-name detail-title">${msEsc(p.name)}</h1>
+        ${url ? `<div class="cv-by"><a href="${msEsc(url)}" target="_blank" rel="noopener noreferrer">Open the profile</a></div>` : ''}
+      </header>
+      <div class="cv-vers cr2-vers">
+        ${ver('Organic views', fmtV(p.views), p.posts.length > 1 ? `about ${fmtV(p.views / p.posts.length)} a post` : 'from one post')}
+        ${ver('Rated Good on organic', crRated(p.mix) ? `${p.mix.Good} <span class="cr2-of">of ${crRated(p.mix)}</span>` : '–', gShare === null ? 'Nothing rated yet' : p.strongest ? `Strongest on ${p.strongest}` : 'rated posts', p.mix.Good && gShare >= 50 ? 'cv-t-good' : '')}
+        ${ver('On paid', paid.length, paid.length ? ['Good', 'Average', 'Poor'].filter(g => pm[g]).map(g => `${pm[g]} ${g}`).join(', ') || 'Not rated yet' : 'Not boosted')}
+      </div>
+      <h2 class="cv-h2 cr2-posts-h">${p.posts.length === 1 ? 'The post' : 'Posts, newest first'}</h2>
+      <div class="cr2-posts">${posts}</div>
+      ${more}
+    </div>`;
+    const shown = p.posts.slice(0, crPanelShown).filter(a => !a._detail).map(a => a.id);
+    if (shown.length && typeof ensureDetails === 'function') {
+      ensureDetails(shown).then(() => {
+        if (shown.some(id => !(p.posts.find(a => a.id === id) || {})._detail)) return;
+        const open = document.querySelector('#creativeModalContent .detail-title');
+        if (open && open.textContent.trim() === p.name) window.crRenderDetail(name);
+      }).catch(err => console.error('[creators] details failed', err));
+    }
+  };
 })();

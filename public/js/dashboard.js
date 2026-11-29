@@ -3104,7 +3104,7 @@ function openLinksModal(creativeId) {
   lkClearErr('reason');
   lkReasonCheck(d);
 
-  document.getElementById('lk-title').textContent = `Links for ${d.short || d.id}`;
+  document.getElementById('lk-title').textContent = `Links for ${typeof creativeName === 'function' ? creativeName(d) : (d.short || d.id)}`;
   const missing = Object.values(LK_KEYS).filter(k => !d[k]).length;
   document.getElementById('lk-desc').textContent = missing
     ? 'Add the post on each platform it went up on. New links are read on the next sync.'
@@ -3200,7 +3200,7 @@ function openAddCreativeModal() {
   const campaigns = CAMPAIGNS.length > 0
     ? CAMPAIGNS
     : HUB_OPTIONS.campaigns.filter(c => c && c !== 'Unknown');
-  campaignSelect.innerHTML = `<option value="" disabled selected>${campaigns.length ? 'Select Campaign'
+  campaignSelect.innerHTML = `<option value="" disabled selected>${campaigns.length ? 'Choose a campaign'
     : (FEATURES.manageCampaigns ? 'No campaigns yet: add one below' : 'No campaigns yet: ask Mindshare to add one')}</option>`;
   campaigns.forEach(c => { campaignSelect.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`; });
   if (typeof Campaigns !== 'undefined') Campaigns.inlineClose();
