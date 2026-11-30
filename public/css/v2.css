@@ -1009,6 +1009,15 @@ button.cr2-tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px
 .tbar .act-bell{width:46px;height:46px;border-radius:14px;box-shadow:none;border:1px solid #E1E8EC;background:#fff}
 .tbar .act-bell:hover{border-color:#C9D7DE;box-shadow:none}
 .tbar .act-bell.is-on{background:#E8F3F7;border-color:#0F6E8C}
+/* Working: the bell is a rounded square here, so the round spinning ring of the
+   old floating button does not fit it. A short line under the icon slides instead. */
+.tbar .act-bell .act-ring{inset:auto 11px 7px 11px;height:2px;border:0;border-radius:2px}
+.tbar .act-bell.is-busy{border-color:#0F6E8C}
+.tbar .act-bell.is-busy .act-ring{opacity:1;border:0;animation:tbar-busy 1.2s ease-in-out infinite;
+  background:linear-gradient(90deg,#D5E6EC 0 35%,#0F6E8C 35% 65%,#D5E6EC 65% 100%) 0 0/300% 100%}
+.tbar .act-bell.is-busy .act-bell-ic{translate:0 -2px}
+@keyframes tbar-busy{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.tbar .act-bell.is-busy .act-ring{animation:none;background:#0F6E8C}}
 .tbar .act-bell .dock-tip{right:auto;left:50%;top:calc(100% + 8px);translate:-50% 0;transform:translateY(-4px)}
 .tbar .act-bell:hover .dock-tip,.tbar .act-bell:focus-visible .dock-tip{transform:none}
 .tbar .act-ring{border-radius:16px}
