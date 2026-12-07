@@ -17,6 +17,14 @@
  *   node scripts/backfill-lens.js --brand=lux           quick, one brand
  *   node scripts/backfill-lens.js --full --limit=5      full, a small batch
  *   node scripts/backfill-lens.js --full --brand=lux    full, one brand
+ *
+ * Named creatives, redone even if they already have a result (for ones
+ * still showing the old pre-test report). Each name is a creative ID or a
+ * part of one, matched without case; a name that matches more than one
+ * creative is listed and skipped. The Pre-test Score is not sent again,
+ * so no scoring quota is used.
+ *   node scripts/backfill-lens.js --ids=28octshalurep,29thdat --brand=ponds --dry
+ *   node scripts/backfill-lens.js --ids=28octshalurep,29thdat --brand=ponds --full
  */
 
 require('dotenv').config();
@@ -33,21 +41,53 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   return [k, v === undefined ? true : v];
 }));
 
+const COLUMNS = `c.creative_id, c.brand_id, c.content_type, c.duration_s, c.ig_link, c.fb_link, c.tt_link,
+            c.format, c.product_role, c.content_intent, c.narrative_structure, c.hook_device, c.hook_pace,
+            c.opens_with_product, c.opens_with_face, c.has_text_overlay, c.logo_first_3s, c.captions,
+            c.voiceover, c.music, c.cta, c.language, c.timeline_attrs, c.time_to_product_s, c.product_screen_pct,
+            b.name as brand_name`;
+
 async function todo() {
+  if (args.ids) return named(String(args.ids).split(',').map(x => x.trim()).filter(Boolean));
   const where = [`not exists (select 1 from lens_checks l where l.kind = 'creative' and l.creative_id = c.creative_id and l.status = 'succeeded')`];
   const params = [];
   if (args.brand) { params.push(args.brand); where.push(`c.brand_id = $${params.length}`); }
   const limit = args.limit ? `limit ${Number(args.limit)}` : '';
   const { rows } = await query(
-    `select c.creative_id, c.brand_id, c.content_type, c.duration_s, c.ig_link, c.fb_link, c.tt_link,
-            c.format, c.product_role, c.content_intent, c.narrative_structure, c.hook_device, c.hook_pace,
-            c.opens_with_product, c.opens_with_face, c.has_text_overlay, c.logo_first_3s, c.captions,
-            c.voiceover, c.music, c.cta, c.language, c.timeline_attrs, c.time_to_product_s, c.product_screen_pct,
-            b.name as brand_name
+    `select ${COLUMNS}
        from creatives c join brands b on b.brand_id = c.brand_id
       where ${where.join(' and ')}
       order by c.date desc nulls last ${limit}`, params);
   return rows;
+}
+
+/** --ids: an exact creative ID first, else the one creative whose ID contains the name. */
+async function named(names) {
+  const out = [];
+  for (const name of names) {
+    const params = [name];
+    let brand = '';
+    if (args.brand) { params.push(args.brand); brand = ` and c.brand_id = $2`; }
+    let { rows } = await query(
+      `select ${COLUMNS} from creatives c join brands b on b.brand_id = c.brand_id
+        where lower(c.creative_id) = lower($1)${brand}`, params);
+    if (!rows.length) {
+      ({ rows } = await query(
+        `select ${COLUMNS} from creatives c join brands b on b.brand_id = c.brand_id
+          where c.creative_id ilike '%' || $1 || '%'${brand} order by c.creative_id`, params));
+    }
+    if (!rows.length) { console.warn(`  ${name}: no creative found, skipped`); continue; }
+    if (rows.length > 1) {
+      console.warn(`  ${name}: matches ${rows.length} creatives, skipped. Use the full ID: ${rows.map(r => r.creative_id).join(', ')}`);
+      continue;
+    }
+    const r = rows[0];
+    const { rows: pt } = await query(
+      `select 1 from brainsuite_jobs where creative_id = $1 and kind = 'creative' and status = 'succeeded' limit 1`, [r.creative_id]);
+    console.log(`  ${name} -> ${r.creative_id} (${r.content_type || 'type unknown'}${pt.length ? ', has a Pre-test Score' : ', NO Pre-test Score: the report will have no objective scores'})`);
+    if (!out.some(x => x.creative_id === r.creative_id)) out.push(r);
+  }
+  return out;
 }
 
 async function quick(row) {
@@ -89,7 +129,7 @@ async function main() {
     const by = {};
     for (const r of rows) by[r.brand_id] = (by[r.brand_id] || 0) + 1;
     console.table(by);
-    console.log(`Total: ${rows.length} creatives without Funnel fit. Nothing changed.`);
+    console.log(`Total: ${rows.length} creatives${args.ids ? ' to redo' : ' without Funnel fit'}. Nothing changed.`);
     return;
   }
   let ai = null;
